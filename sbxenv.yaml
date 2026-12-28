@@ -1,0 +1,40 @@
+schemaVersion: "1"
+
+# Required: `name` cannot be set in ~/.sbxenv.yaml.
+name: ${{ env.args.sandboxName }}
+
+# LLM provicer
+args:
+  sandboxName:
+    default: "Rezepte"
+  providerId:
+    default: requesty
+  providerName:
+    default: Requesty
+  providerHost:
+    default: router.eu.requesty.ai  # TCP port of the API host (443 = standard HTTPS). Only this port is opened.
+  providerBasePath:
+    default: /v1
+  defaultModel:
+    default: vertex/claude-sonnet-5-5@eu
+
+# Secrets
+secrets:
+  requesty:
+    ref: op://Employee/RequestyApiKey/password
+    refresh: 8h
+  requesty-management:
+    ref: op://Employee/RequestyApiKey/password
+    refresh: 8h
+
+bindings:
+  requesty:
+    apiKey:
+      domains: [router.eu.requesty.ai]
+  requesty-management:
+    apiKey:
+     domains: [api-v2.requesty.ai]
+
+# Requesty Plugin
+kits:
+  - /Users/dragon/.sandkasten/kits/requesty-plugin
