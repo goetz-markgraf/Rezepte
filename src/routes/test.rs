@@ -31,7 +31,7 @@ pub async fn seed_recipe(
     let planned_date = request.planned_date.and_then(|date_str| {
         time::Date::parse(
             &date_str,
-            &time::format_description::parse("[year]-[month]-[day]").ok()?,
+            &time::format_description::parse_borrowed::<3>("[year]-[month]-[day]").ok()?,
         )
         .ok()
     });
