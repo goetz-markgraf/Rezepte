@@ -38,3 +38,4 @@ bindings:
 # Requesty Plugin
 kits:
   - /Users/dragon/.sandkasten/kits/requesty-plugin
+  - /Users/dragon/.sandkasten/kits/local-install-network-open

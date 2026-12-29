@@ -1,0 +1,4 @@
+[tools]
+zig="latest"
+rust="latest"
+node="24"
