@@ -7,7 +7,7 @@
 <form method="POST" action="{% if let Some(id) = recipe_id %}/recipes/{{ id }}{% else %}/recipes{% endif %}">
 <div class="form-header">
     <h1>{% if let Some(_) = recipe_id %}Rezept bearbeiten{% else %}Neues Rezept{% endif %}</h1>
-    <button type="submit" class="btn-save-top" aria-label="Rezept speichern">{% call icons::icon_check() %}</button>
+    <button type="submit" class="btn-save-top" aria-label="Rezept speichern">{{ icons::icon_check() }}</button>
 </div>
 
 {% if !errors.is_empty() %}
@@ -73,7 +73,7 @@
                 aria-label="Kalender öffnen"
                 title="Kalender öffnen"
                 onclick="document.getElementById('date-picker').showPicker()"
-            >{% call icons::icon_calendar() %}</button>
+            >{{ icons::icon_calendar() }}</button>
         </div>
     </div>
 
@@ -88,8 +88,8 @@
     </div>
 
     <div class="form-actions">
-        <button type="submit" class="btn-primary btn-icon-text">{% call icons::icon_check() %}Rezept speichern</button>
-        <a href="{% if let Some(id) = recipe_id %}/recipes/{{ id }}{% else %}/{% endif %}" class="btn-secondary btn-icon-text">{% call icons::icon_x() %}Abbrechen</a>
+        <button type="submit" class="btn-primary btn-icon-text">{{ icons::icon_check() }}Rezept speichern</button>
+        <a href="{% if let Some(id) = recipe_id %}/recipes/{{ id }}{% else %}/{% endif %}" class="btn-secondary btn-icon-text">{{ icons::icon_x() }}Abbrechen</a>
     </div>
 </form>
 

@@ -1,6 +1,9 @@
 use crate::models::recipe::{CreateRecipe, Recipe, UpdateRecipe};
 use sqlx::SqlitePool;
 
+// Dynamische Queries in diesem Modul bestehen nur aus festen SQL-Fragmenten und
+// Platzhaltern. Sämtliche variablen Werte werden als Parameter gebunden.
+
 /// Erstellt ein neues Rezept in der Datenbank und gibt die ID zurück.
 pub async fn create_recipe(pool: &SqlitePool, recipe: &CreateRecipe) -> Result<i64, sqlx::Error> {
     let categories_json = recipe.categories_json();
@@ -67,7 +70,7 @@ pub async fn get_all_recipes(pool: &SqlitePool) -> Result<Vec<Recipe>, sqlx::Err
     .fetch_all(pool)
     .await?;
 
-    recipes.sort_by(|a, b| normalize_for_sort(&a.title).cmp(&normalize_for_sort(&b.title)));
+    recipes.sort_by_key(|a| normalize_for_sort(&a.title));
 
     Ok(recipes)
 }
@@ -133,7 +136,7 @@ pub async fn search_recipes(pool: &SqlitePool, query: &str) -> Result<Vec<Recipe
     .fetch_all(pool)
     .await?;
 
-    recipes.sort_by(|a, b| normalize_for_sort(&a.title).cmp(&normalize_for_sort(&b.title)));
+    recipes.sort_by_key(|a| normalize_for_sort(&a.title));
 
     Ok(recipes)
 }
@@ -174,7 +177,7 @@ pub async fn filter_recipes_by_categories(
         )
     };
 
-    let mut query = sqlx::query_as::<_, Recipe>(&sql);
+    let mut query = sqlx::query_as::<_, Recipe>(sqlx::AssertSqlSafe(sql));
 
     for category in categories {
         let pattern = format!("%\"{}\"%", category.to_lowercase());
@@ -190,7 +193,7 @@ pub async fn filter_recipes_by_categories(
     }
 
     let mut recipes = query.fetch_all(pool).await?;
-    recipes.sort_by(|a, b| normalize_for_sort(&a.title).cmp(&normalize_for_sort(&b.title)));
+    recipes.sort_by_key(|a| normalize_for_sort(&a.title));
 
     Ok(recipes)
 }
@@ -232,7 +235,7 @@ pub async fn filter_recipes_not_made_recently(
          ORDER BY CASE WHEN planned_date IS NULL THEN 0 ELSE 1 END ASC, planned_date ASC"
     );
 
-    let mut query = sqlx::query_as::<_, Recipe>(&sql);
+    let mut query = sqlx::query_as::<_, Recipe>(sqlx::AssertSqlSafe(sql));
 
     for category in categories {
         let pattern = format!("%\"{}\"%", category.to_lowercase());
@@ -296,7 +299,7 @@ pub async fn filter_recipes_next_seven_days(
          ORDER BY planned_date ASC"
     );
 
-    let mut query = sqlx::query_as::<_, Recipe>(&sql);
+    let mut query = sqlx::query_as::<_, Recipe>(sqlx::AssertSqlSafe(sql));
 
     for category in categories {
         let pattern = format!("%\"{}\"%", category.to_lowercase());

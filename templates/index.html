@@ -11,7 +11,7 @@
 <h1>Rezepte</h1>
 
 <div class="actions">
-    <a href="/recipes/new" class="btn-primary btn-icon-text">{% call icons::icon_plus() %}Neues Rezept</a>
+    <a href="/recipes/new" class="btn-primary btn-icon-text">{{ icons::icon_plus() }}Neues Rezept</a>
     {% if vision_enabled %}
     <a href="/recipes/from-photo" class="btn-secondary btn-icon-text">📷 Aus Foto</a>
     {% endif %}
@@ -40,7 +40,7 @@
                 href="/"
                 class="btn-icon search-clear-btn"
                 aria-label="Suche zurücksetzen"
-            >{% call icons::icon_x() %}</a>
+            >{{ icons::icon_x() }}</a>
         </div>
         <button type="submit" class="btn-primary">Suchen</button>
     </div>
@@ -130,7 +130,7 @@
                 hx-post="/saved-filters/{{ sf.id }}/delete"
                 hx-target="closest .saved-filter-item"
                 hx-swap="delete"
-            >{% call icons::icon_x() %}</button>
+            >{{ icons::icon_x() }}</button>
         </form>
     </div>
     {% endfor %}
@@ -225,7 +225,7 @@
 {% else if recipes.is_empty() %}
 <div class="empty-state">
     <p>Noch keine Rezepte vorhanden.</p>
-    <a href="/recipes/new" class="btn-primary btn-icon-text">{% call icons::icon_plus() %}Erstes Rezept anlegen</a>
+    <a href="/recipes/new" class="btn-primary btn-icon-text">{{ icons::icon_plus() }}Erstes Rezept anlegen</a>
 </div>
 {% else %}
 <ul class="recipe-list">
@@ -249,7 +249,7 @@
                 {% endif %}
             </a>
             <div class="recipe-item-actions">
-                <a href="/recipes/{{ recipe.id }}/edit" class="btn-icon" aria-label="{{ recipe.title }} bearbeiten">{% call icons::icon_pencil() %}</a>
+                <a href="/recipes/{{ recipe.id }}/edit" class="btn-icon" aria-label="{{ recipe.title }} bearbeiten">{{ icons::icon_pencil() }}</a>
             </div>
         </div>
     </li>

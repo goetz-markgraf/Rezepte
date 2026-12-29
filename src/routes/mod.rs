@@ -63,15 +63,15 @@ pub fn create_router(pool: SqlitePool, config: crate::config::Config) -> Router 
             post(recipes::analyze_photo_handler),
         )
         .route(
-            "/recipes/:id",
+            "/recipes/{id}",
             get(recipes::show_recipe).post(recipes::update_recipe_handler),
         )
-        .route("/recipes/:id/edit", get(recipes::edit_recipe_form))
-        .route("/recipes/:id/confirm-delete", get(recipes::confirm_delete))
-        .route("/recipes/:id/delete", post(recipes::delete_recipe_handler))
+        .route("/recipes/{id}/edit", get(recipes::edit_recipe_form))
+        .route("/recipes/{id}/confirm-delete", get(recipes::confirm_delete))
+        .route("/recipes/{id}/delete", post(recipes::delete_recipe_handler))
         .route("/saved-filters", post(recipes::create_saved_filter_handler))
         .route(
-            "/saved-filters/:id/delete",
+            "/saved-filters/{id}/delete",
             post(recipes::delete_saved_filter_handler),
         )
         // Test-API-Endpunkte für E2E-Tests
