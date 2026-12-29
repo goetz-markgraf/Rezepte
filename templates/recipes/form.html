@@ -216,11 +216,13 @@
             var btn = document.createElement('button');
             btn.type = 'button';
             btn.className = 'weekday-btn';
-            btn.textContent = getDayLabel(i);
+            var dayLabel = getDayLabel(i);
+            btn.textContent = dayLabel;
             var wochentagLang = WOCHENTAGE_LANG[dateForLabel.getDay()];
             var tag = dateForLabel.getDate();
             var monat = dateForLabel.getMonth() + 1;
-            btn.setAttribute('aria-label', wochentagLang + ', ' + tag + '. ' + monat + '. wählen');
+            // WCAG 2.5.3: Der sichtbare Text muss im accessible name enthalten sein.
+            btn.setAttribute('aria-label', dayLabel + ' – ' + wochentagLang + ', ' + tag + '. ' + monat + '. wählen');
             btn.setAttribute('aria-pressed', 'false');
 
             // Story 30: Indikator für geplantes Essen hinzufügen
