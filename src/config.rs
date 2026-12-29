@@ -9,6 +9,7 @@ static ENV_LOCK: Mutex<()> = Mutex::new(());
 
 pub struct Config {
     pub database_url: String,
+    pub host: String,
     pub port: u16,
     pub vision_api_url: Option<String>,
     pub vision_api_key: Option<String>,
@@ -21,17 +22,18 @@ impl Config {
         let database_url = env::var("TEST_DATABASE_URL")
             .or_else(|_| env::var("DATABASE_URL"))
             .unwrap_or_else(|_| "sqlite:data/recipes.db".to_string());
+        let host = env::var("HOST").unwrap_or_else(|_| "127.0.0.1".to_string());
         let port = env::var("PORT")
             .ok()
             .and_then(|p| p.parse().ok())
             .unwrap_or(8080);
         let vision_api_url = env::var("VISION_API_URL").ok();
         let vision_api_key = env::var("VISION_API_KEY").ok();
-        let vision_model = env::var("VISION_MODEL")
-            .unwrap_or_else(|_| "gpt-4o".to_string());
+        let vision_model = env::var("VISION_MODEL").unwrap_or_else(|_| "gpt-4o".to_string());
 
         Config {
             database_url,
+            host,
             port,
             vision_api_url,
             vision_api_key,
@@ -55,6 +57,7 @@ mod tests {
         // Clear environment variables for this test
         env::remove_var("TEST_DATABASE_URL");
         env::remove_var("DATABASE_URL");
+        env::remove_var("HOST");
         env::remove_var("PORT");
         env::remove_var("VISION_API_URL");
         env::remove_var("VISION_API_KEY");
@@ -63,6 +66,7 @@ mod tests {
         let config = Config::from_env();
 
         assert_eq!(config.database_url, "sqlite:data/recipes.db");
+        assert_eq!(config.host, "127.0.0.1");
         assert_eq!(config.port, 8080);
         assert!(config.vision_api_url.is_none());
         assert!(config.vision_api_key.is_none());
@@ -76,15 +80,18 @@ mod tests {
 
         env::remove_var("TEST_DATABASE_URL");
         env::set_var("DATABASE_URL", "/custom/path.db");
+        env::set_var("HOST", "0.0.0.0");
         env::set_var("PORT", "3000");
 
         let config = Config::from_env();
 
         assert_eq!(config.database_url, "/custom/path.db");
+        assert_eq!(config.host, "0.0.0.0");
         assert_eq!(config.port, 3000);
 
         // Cleanup
         env::remove_var("DATABASE_URL");
+        env::remove_var("HOST");
         env::remove_var("PORT");
     }
 

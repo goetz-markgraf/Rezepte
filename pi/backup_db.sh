@@ -1,26 +1,20 @@
-#!/bin/bash
-set -e
+#!/usr/bin/env bash
+set -euo pipefail
 
-# Sichert die Datenbank vom Raspberry Pi auf den lokalen Rechner
-#
-# Verwendung:
-#   pi/backup_db.sh
-
-PI_HOST="markgrafen-pi"
-PI_USER="${USER}"
-PI_DB="/home/${PI_USER}/rezepte/data/recipes.db"
-BACKUP_DIR="./backup"
-
-GREEN='\033[0;32m'
-YELLOW='\033[1;33m'
-NC='\033[0m'
+# Sichert die Datenbank vom bisherigen Pfad auf dem Raspberry Pi auf den Mac.
+PI_HOST="${PI_HOST:-markgrafen-pi}"
+PI_USER="${PI_USER:-${USER:-$(id -un)}}"
+PI_SSH_TARGET="${PI_SSH_TARGET:-${PI_USER}@${PI_HOST}}"
+PI_APP_DIR="${PI_APP_DIR:-/home/${PI_USER}/rezepte}"
+PI_DATA_DIR="${PI_DATA_DIR:-${PI_APP_DIR}/data}"
+BACKUP_DIR="${BACKUP_DIR:-./backup}"
 
 TIMESTAMP=$(date +"%Y-%m-%d_%H-%M")
 BACKUP_FILE="${BACKUP_DIR}/recipes_${TIMESTAMP}.db"
 
 mkdir -p "${BACKUP_DIR}"
 
-echo -e "${YELLOW}Sichere Datenbank von markgrafen-pi...${NC}"
-scp "${PI_USER}@${PI_HOST}:${PI_DB}" "${BACKUP_FILE}"
+echo "Sichere Datenbank von ${PI_SSH_TARGET} ..."
+scp "${PI_SSH_TARGET}:${PI_DATA_DIR}/recipes.db" "${BACKUP_FILE}"
 
-echo -e "${GREEN}Gesichert: ${BACKUP_FILE}${NC}"
+echo "Gesichert: ${BACKUP_FILE}"

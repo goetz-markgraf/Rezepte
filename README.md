@@ -65,6 +65,8 @@ docs/
 ├── templates/       # Story/Plan/Review-Vorlagen
 ├── XX-story-name/   # Eine Datei pro Story
 └── stories_epics.md # Backlog-Übersicht
+
+pi/                  # App-Dockerfile und Mac-to-Pi-Deployment
 ```
 
 ## Entwicklung
@@ -98,12 +100,20 @@ cargo clippy -- -D warnings
 npm run test:e2e
 ```
 
-### Docker
+### Docker auf dem Raspberry Pi
+
+Das App-Image wird auf dem Mac für `linux/arm64` gebaut und per SSH auf den Pi übertragen. Die vorhandene Datenbank wird vom bisherigen Pfad `/home/<PI_USER>/rezepte/data` gemountet. Die App lauscht ausschließlich auf `127.0.0.1:8080`; der nginx-Container nimmt Requests auf Port 80 entgegen und leitet sie an die App weiter.
 
 ```bash
-docker build -t rezepte .
-docker run -p 8080:8080 -v ./data:/data rezepte
+# App bauen und deployen
+pi/build.sh
+pi/deploy_to_pi.sh
+
+# Alternativ: App-Build und Deployment zusammen
+pi/update_pi.sh
 ```
+
+Details, Anpassungen der Pfade und die Netzwerkkonfiguration stehen in [`pi/PI.md`](pi/PI.md).
 
 ---
 

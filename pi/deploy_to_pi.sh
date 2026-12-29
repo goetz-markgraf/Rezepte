@@ -1,73 +1,58 @@
-#!/bin/bash
-set -e
+#!/usr/bin/env bash
+set -euo pipefail
 
-# Deploy Script: Kopiert das Projekt auf den Raspberry Pi
-#
-# Verwendung:
-#   pi/deploy_to_pi.sh          # Kopiert Quellcode (ohne Datenbank)
-#   pi/deploy_to_pi.sh --init   # Erstmaliges Setup: kopiert auch die Datenbank
+# Ueberträgt das auf dem Mac gebaute Image per SSH und startet nur die App.
+IMAGE_NAME="${IMAGE_NAME:-rezepte:latest}"
+PI_HOST="${PI_HOST:-markgrafen-pi}"
+PI_USER="${PI_USER:-${USER:-$(id -un)}}"
+PI_SSH_TARGET="${PI_SSH_TARGET:-${PI_USER}@${PI_HOST}}"
+PI_APP_DIR="${PI_APP_DIR:-/home/${PI_USER}/rezepte}"
+PI_DATA_DIR="${PI_DATA_DIR:-${PI_APP_DIR}/data}"
+CONTAINER_NAME="${CONTAINER_NAME:-rezepte}"
+PI_DOCKER="${PI_DOCKER:-docker}"
 
-PI_HOST="markgrafen-pi"
-PI_USER="${USER}"
-PI_TARGET_DIR="/home/${PI_USER}/rezepte"
-NGINX_CONF_DIR="/home/${PI_USER}/nginx-config"
+remote() {
+    # ssh verbindet die Argumente bewusst zu einem Kommando auf dem Pi.
+    # shellcheck disable=SC2029
+    ssh "${PI_SSH_TARGET}" "$@"
+}
 
-GREEN='\033[0;32m'
-YELLOW='\033[1;33m'
-BLUE='\033[0;34m'
-NC='\033[0m'
+remote_docker() {
+    remote "${PI_DOCKER}" "$@"
+}
 
-INIT_MODE=false
-if [ "$1" == "--init" ]; then
-    INIT_MODE=true
+if ! docker image inspect "${IMAGE_NAME}" >/dev/null 2>&1; then
+    echo "Image ${IMAGE_NAME} fehlt lokal. Zuerst pi/build.sh ausfuehren." >&2
+    exit 1
 fi
 
-echo -e "${YELLOW}=== Deploy auf markgrafen-pi ===${NC}"
-echo ""
+echo "Uebertrage ${IMAGE_NAME} nach ${PI_SSH_TARGET} ..."
+docker save "${IMAGE_NAME}" | gzip | remote "gunzip | ${PI_DOCKER} load"
 
-# Zielverzeichnis anlegen
-ssh "${PI_USER}@${PI_HOST}" "mkdir -p ${PI_TARGET_DIR}/data"
+remote "mkdir -p '${PI_DATA_DIR}'"
 
-# Quellcode kopieren (ohne Build-Artefakte, Testdaten, etc.)
-echo -e "${BLUE}Kopiere Quellcode...${NC}"
-rsync -avz --delete \
-    --exclude='target/' \
-    --exclude='node_modules/' \
-    --exclude='.git/' \
-    --exclude='data/' \
-    --exclude='backup/' \
-    --exclude='test-results/' \
-    --exclude='playwright-report/' \
-    --exclude='.DS_Store' \
-    --exclude='.direnv/' \
-    --exclude='.agentbox/' \
-    --exclude='.ralph/' \
-    --exclude='.claude/' \
-    --exclude='.opencode/' \
-    ./ "${PI_USER}@${PI_HOST}:${PI_TARGET_DIR}/"
-
-# Beim ersten Mal: Datenbank kopieren
-if [ "$INIT_MODE" == "true" ]; then
-    echo ""
-    echo -e "${BLUE}Erstmaliges Setup: Kopiere Datenbank...${NC}"
-    scp "data/recipes.db" "${PI_USER}@${PI_HOST}:${PI_TARGET_DIR}/data/"
-    
-    # Nginx-Konfiguration kopieren
-    echo -e "${BLUE}Kopiere Nginx-Konfiguration...${NC}"
-    ssh "${PI_USER}@${PI_HOST}" "mkdir -p ${NGINX_CONF_DIR}"
-    scp "../pi/nginx/combined.conf" "${PI_USER}@${PI_HOST}:${NGINX_CONF_DIR}/"
-    
-    # Nginx-Konfiguration aktivieren
-    echo -e "${BLUE}Aktiviere Nginx-Konfiguration...${NC}"
-    ssh "${PI_USER}@${PI_HOST}" "sudo cp ${NGINX_CONF_DIR}/combined.conf /etc/nginx/sites-available/combined && sudo ln -sf /etc/nginx/sites-available/combined /etc/nginx/sites-enabled/combined && sudo rm -f /etc/nginx/sites-enabled/default && sudo nginx -t && sudo systemctl reload nginx"
-    
-    echo -e "${GREEN}Datenbank und Nginx-Konfiguration kopiert.${NC}"
+if remote "test -f '${PI_DATA_DIR}/recipes.db'"; then
+    echo "Verwende die vorhandene Datenbank: ${PI_DATA_DIR}/recipes.db"
+else
+    echo "Hinweis: ${PI_DATA_DIR}/recipes.db existiert noch nicht und wird neu angelegt."
 fi
 
-echo ""
-echo -e "${GREEN}=== Deploy abgeschlossen ===${NC}"
-echo ""
-echo "Naechste Schritte auf dem Pi:"
-echo "  ssh ${PI_USER}@${PI_HOST}"
-echo "  cd ${PI_TARGET_DIR}"
-echo "  cargo build --release"
+if remote_docker container inspect "${CONTAINER_NAME}" >/dev/null 2>&1; then
+    echo "Ersetze den vorhandenen Container ${CONTAINER_NAME} ..."
+    remote_docker rm -f "${CONTAINER_NAME}"
+fi
+
+echo "Starte den Rezepte-Container mit Host-Netzwerk ..."
+remote_docker run -d \
+    --name "${CONTAINER_NAME}" \
+    --restart unless-stopped \
+    --network host \
+    --volume "${PI_DATA_DIR}:/data" \
+    --env DATABASE_URL=sqlite:/data/recipes.db \
+    --env HOST=127.0.0.1 \
+    --env PORT=8080 \
+    --env RUST_LOG=info \
+    "${IMAGE_NAME}"
+
+echo "Fertig. Die Datenbank wurde nicht kopiert oder ueberschrieben."
+echo "Die App lauscht auf dem Pi ausschließlich auf 127.0.0.1:8080."

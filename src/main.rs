@@ -17,7 +17,7 @@ async fn main() -> Result<()> {
 
     // Load configuration
     let config = config::Config::from_env();
-    let port = config.port;
+    let address = format!("{}:{}", config.host, config.port);
 
     // Create database pool
     let db_pool = db::create_pool(&config.database_url).await?;
@@ -26,8 +26,8 @@ async fn main() -> Result<()> {
     let app = routes::create_router(db_pool, config);
 
     // Start server
-    let listener = tokio::net::TcpListener::bind(format!("localhost:{}", port)).await?;
-    tracing::info!("Server running on http://localhost:{}", port);
+    let listener = tokio::net::TcpListener::bind(&address).await?;
+    tracing::info!("Server running on http://{}", address);
 
     axum::serve(listener, app).await?;
 

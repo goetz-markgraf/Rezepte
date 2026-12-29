@@ -326,6 +326,7 @@ mod tests {
     async fn analyze_image_fails_without_config() {
         let config = Config {
             database_url: "sqlite::memory:".to_string(),
+            host: "127.0.0.1".to_string(),
             port: 8080,
             vision_api_url: None,
             vision_api_key: None,

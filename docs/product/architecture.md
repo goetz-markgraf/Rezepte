@@ -24,7 +24,7 @@
 ### Deployment
 - **Container:** Docker
 - **Target:** Raspberry Pi / NAS (ARM64)
-- **Reverse Proxy:** Optional traefik oder nginx (außerhalb Docker)
+- **Reverse Proxy:** Extern verwalteter nginx-Container auf dem Raspberry Pi
 
 ### Entwicklung
 - **Build Tool:** cargo
@@ -62,7 +62,7 @@
 ```
 rezepte/
 ├── Cargo.toml              # Dependencies
-├── Dockerfile              # Multi-stage build für ARM64
+├── pi/Dockerfile           # Multi-stage build für ARM64
 ├── src/
 │   ├── main.rs            # Application entry, server setup
 │   ├── lib.rs             # Module exports
@@ -230,76 +230,35 @@ Die App funktioniert komplett ohne JavaScript (Form-Posts + Redirects).
 
 ### Docker-Setup
 
-**Multi-Stage Build für ARM64 (Raspberry Pi/NAS):**
-
-```dockerfile
-# Dockerfile
-FROM rust:1.75-slim-bookworm as builder
-WORKDIR /app
-COPY . .
-RUN cargo build --release
-
-FROM debian:bookworm-slim
-RUN apt-get update && apt-get install -y libsqlite3-0 && rm -rf /var/lib/apt/lists/*
-WORKDIR /app
-COPY --from=builder /app/target/release/rezepte /app/rezepte
-COPY --from=builder /app/migrations /app/migrations
-COPY --from=builder /app/src/static /app/src/static
-COPY --from=builder /app/src/templates /app/src/templates
-
-ENV DATABASE_URL=/data/recipes.db
-ENV RUST_LOG=info
-EXPOSE 8080
-
-VOLUME ["/data"]
-
-CMD ["./rezepte"]
-```
+`pi/Dockerfile` enthält einen Multi-Stage-Build für die Rezepte-App. Die Askama-Templates und SQLx-Migrationen werden beim Kompilieren eingebettet; zur Laufzeit werden das Binary und `src/static` benötigt. Das Runtime-Image enthält keinen nginx.
 
 ### Deployment-Kommandos
 
-**Build & Run:**
+Der Build läuft auf dem Mac, das Deployment auf dem Raspberry Pi:
+
 ```bash
-# Image bauen (für ARM64)
-docker buildx build --platform linux/arm64 -t rezepte:latest .
+# Auf dem Mac: ARM64-Image bauen
+pi/build.sh
 
-# Container starten mit Volume
-docker run -d \
-  --name rezepte \
-  -p 8080:8080 \
-  -v $(pwd)/data:/data \
-  --restart unless-stopped \
-  rezepte:latest
+# Image per SSH übertragen und nur die App auf dem Pi starten
+pi/deploy_to_pi.sh
+
+# Alternativ: nur App-Build und Deployment zusammen
+pi/update_pi.sh
 ```
 
-**Docker Compose (empfohlen):**
-```yaml
-# docker-compose.yml
-version: '3.8'
-services:
-  rezepte:
-    image: rezepte:latest
-    container_name: rezepte
-    ports:
-      - "8080:8080"
-    volumes:
-      - ./data:/data
-    environment:
-      - DATABASE_URL=/data/recipes.db
-      - RUST_LOG=info
-    restart: unless-stopped
-```
+Der Transfer verwendet `docker save | gzip | ssh ... 'gunzip | docker load'`; eine Registry ist nicht erforderlich. Das Deployment startet die App mit Host-Netzwerk und der Bind-Adresse `127.0.0.1:8080` und mountet das vorhandene Verzeichnis `/home/<PI_USER>/rezepte/data` nach `/data`. Die Datenbank wird dabei nicht kopiert oder überschrieben. Der Reverse Proxy wird separat außerhalb dieses Repositories verwaltet.
+
+Die vollständigen Variablen sind in `pi/PI.md` dokumentiert.
 
 ### Datenbank-Backup
 
-**Einfaches Backup:**
+**Backup vom Pi auf den Mac:**
 ```bash
-# Backup erstellen
-cp data/recipes.db backups/recipes-$(date +%Y%m%d).db
-
-# Oder mit SQLite (konsistentes Backup während Betrieb)
-sqlite3 data/recipes.db ".backup backups/recipes-$(date +%Y%m%d).db"
+pi/backup_db.sh
 ```
+
+Das Skript liest standardmäßig `/home/<PI_USER>/rezepte/data/recipes.db` und schreibt eine Kopie nach `./backup`. Für ein konsistentes Backup bei laufender App sollte zusätzlich der SQLite-`.backup`-Mechanismus verwendet werden.
 
 **Automatisches Backup (Cron):**
 ```bash
@@ -313,7 +272,8 @@ sqlite3 data/recipes.db ".backup backups/recipes-$(date +%Y%m%d).db"
 
 | Variable | Default | Beschreibung |
 |----------|---------|--------------|
-| `DATABASE_URL` | `/data/recipes.db` | Pfad zur SQLite-Datei |
+| `DATABASE_URL` | `sqlite:data/recipes.db` lokal, `sqlite:/data/recipes.db` im Container | Pfad zur SQLite-Datei |
+| `HOST` | `127.0.0.1` lokal und im Pi-Deployment | Bind-Adresse des HTTP-Servers |
 | `PORT` | `8080` | Server-Port |
 | `RUST_LOG` | `info` | Logging-Level |
 | `STATIC_DIR` | `src/static` | Pfad zu CSS/Assets |
@@ -321,14 +281,12 @@ sqlite3 data/recipes.db ".backup backups/recipes-$(date +%Y%m%d).db"
 
 ### Netzwerk-Zugriff
 
-**LAN-Zugriff:**
-- Container läuft auf Port 8080
-- NAS/Docker-Host: `http://localhost:8080`
-- Andere Geräte im LAN: `http://<NAS-IP>:8080`
-
-**Optional: Reverse Proxy (traefik/nginx):**
-- HTTPS-Terminierung (wenn gewünscht)
-- Custom Domain (z.B. `rezepte.local`)
+**LAN-Zugriff über den extern verwalteten Reverse Proxy:**
+- Die App und der extern verwaltete nginx-Container verwenden auf dem Pi das Docker-Host-Netzwerk.
+- Die App lauscht ausschließlich auf `127.0.0.1:8080`; ein direkter Zugriff über die Pi-Adresse auf Port 8080 ist nicht möglich.
+- Der extern verwaltete nginx-Container lauscht auf Port 80 und leitet alle HTTP-Requests an `http://127.0.0.1:8080` weiter.
+- Geräte im LAN erreichen die Anwendung über `http://<IP-des-Pi>/`.
+- HTTPS-Terminierung und Custom Domains sind nicht Bestandteil der Rezepte-App.
 
 ---
 
