@@ -34,7 +34,7 @@ Wenn der SSH-Alias in `~/.ssh/config` bereits Benutzer und Hostname enthält, ka
 PI_SSH_TARGET=markgrafen-pi PI_USER=pi pi/update_pi.sh
 ```
 
-Der Docker-Benutzer auf dem Pi muss Docker ohne zusätzliche Passwortabfrage verwenden dürfen, beispielsweise über die Gruppe `docker`. Alternativ kann `PI_DOCKER='sudo docker'` gesetzt werden, sofern `sudo` über SSH nicht interaktiv nach einem Passwort fragt.
+Der Docker-Benutzer auf dem Pi muss Docker ohne zusätzliche Passwortabfrage verwenden dürfen, beispielsweise über die Gruppe `docker`. Alternativ kann `PI_DOCKER='sudo docker'` gesetzt werden, sofern `sudo` über SSH nicht interaktiv nach einem Passwort fragt. Der Wert wird an Leerzeichen in ein Kommando und seine Argumente zerlegt, beispielsweise auch `PI_DOCKER='sudo -n docker'`.
 
 ## Erstes Deployment
 
@@ -115,7 +115,7 @@ Die Skripte lesen diese optionalen Umgebungsvariablen:
 | `PI_APP_DIR` | `/home/$PI_USER/rezepte` | Bisheriges App-Verzeichnis auf dem Pi |
 | `PI_DATA_DIR` | `$PI_APP_DIR/data` | Zu mountendes Datenverzeichnis |
 | `CONTAINER_NAME` | `rezepte` | Name des App-Containers |
-| `PI_DOCKER` | `docker` | Docker-Kommando auf dem Pi |
+| `PI_DOCKER` | `docker` | Docker-Kommando und optionale Argumente auf dem Pi, durch Leerzeichen getrennt |
 | `BACKUP_DIR` | `./backup` | Ziel für `backup_db.sh` |
 
 Der Basis-Pfad kann ohne Image-Neubau beim Deployment gesetzt werden:

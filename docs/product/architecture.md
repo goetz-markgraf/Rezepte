@@ -255,7 +255,7 @@ Der Transfer verwendet `docker save | gzip | ssh ... 'gunzip | docker load'`; ei
 
 Die vollständigen Variablen sind in `pi/PI.md` dokumentiert.
 
-Für einen Basis-Pfad wie `/rezepte` wird `APP_BASE_PATH` beim Deployment übergeben; ein Image-Neubau ist dafür nicht nötig. Der Reverse Proxy reicht den Pfad einschließlich Präfix unverändert an die App weiter und entfernt ihn nicht. `scripts/healthcheck.sh` normalisiert akzeptierte Konfigurationswerte wie die Anwendung und ruft entsprechend `/health` ohne Präfix beziehungsweise `/rezepte/health` mit Präfix auf.
+Für einen Basis-Pfad wie `/rezepte` wird `APP_BASE_PATH` beim Deployment übergeben; ein Image-Neubau ist dafür nicht nötig. Der Reverse Proxy reicht den Pfad einschließlich Präfix unverändert an die App weiter und entfernt ihn nicht. `scripts/healthcheck.sh` normalisiert akzeptierte Konfigurationswerte wie die Anwendung und ruft entsprechend `/health` ohne Präfix beziehungsweise `/rezepte/health` mit Präfix auf. Das Deployment quotet sämtliche SSH-Argumente zentral für die Remote-Shell, damit auch erlaubte Sonderzeichen im Basispfad unverändert und als einzelne Argumente ankommen. `PI_DOCKER` wird als Argumentvektor gelesen, sodass sowohl `docker` als auch dokumentierte Präfixe wie `sudo docker` funktionieren.
 
 ### Datenbank-Backup
 

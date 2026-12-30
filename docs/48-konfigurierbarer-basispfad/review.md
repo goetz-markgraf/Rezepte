@@ -10,7 +10,7 @@
 
 Die Anwendung kann zur Laufzeit mit `APP_BASE_PATH` unter `/` oder einem literalen Präfix wie `/rezepte` starten. Routing, Templates, Assets, Formulare, HTMX, Inline-JavaScript, Filter und Redirects wurden auf den Präfix umgestellt; gespeicherte Filter und Filter-Builder bleiben unpräfixiert. Der mobile Overflow-Fix macht geschlossene Tooltips/Menüs layoutneutral, bricht den Header um und begrenzt geöffnete Tooltips auf den Viewport.
 
-Alle Rust-Prüfungen sind grün: 434 Tests in 22 Suites, Build, Check, Clippy und Formatierung. Die Endabnahme ist noch nicht möglich, weil Chromium wegen fehlender Systembibliotheken nicht startet und der Docker-Build durch die Netzwerkpolicy blockiert wird.
+Alle Rust-Prüfungen sind grün: 436 Tests in 23 Suites, Build, Check, Clippy und Formatierung. Die Endabnahme ist noch nicht möglich, weil Chromium wegen fehlender Systembibliotheken nicht startet und der Docker-Build durch die Netzwerkpolicy blockiert wird.
 
 ---
 
@@ -94,7 +94,7 @@ Alle Rust-Prüfungen sind grün: 434 Tests in 22 Suites, Build, Check, Clippy un
 
 | Prüfung | Ergebnis |
 |---------|----------|
-| `cargo test --all-targets` | ✅ 434 bestanden, 0 fehlgeschlagen, 0 ignoriert in 22 Suites |
+| `cargo test --all-targets` | ✅ 436 bestanden, 0 fehlgeschlagen, 0 ignoriert in 23 Suites |
 | `cargo build` / `cargo check --all-targets` | ✅ bestanden |
 | `cargo clippy --all-targets -- -D warnings` | ✅ bestanden |
 | `cargo fmt --check` / `git diff --check HEAD` | ✅ bestanden |
@@ -103,6 +103,8 @@ Alle Rust-Prüfungen sind grün: 434 Tests in 22 Suites, Build, Check, Clippy un
 | JavaScript-Serialisierungs-Regressionstest für `/rezepte&archiv's` | ✅ zunächst rot mit `&#38;`/`&#39;` im Skript, nach `|json|safe` grün; alle 17 Basispfad-Tests bestehen |
 | Realer Startup-Smoke für 15 ungültige Basispfade | ✅ jeweils Exit 1, kein Panic |
 | Realer Healthcheck-Smoke für sechs akzeptierte Werte | ✅ jeweils HTTP 200 |
+| Simulierter SSH-/Docker-Deployment-Lauf | ✅ zunächst rot bei `/rezepte&archiv` (`archiv: not found`), nach zentraler Quotierung grün für Root, `/rezepte`, `&`, `'`, Klammern, Semikolon und Dollarzeichen; Basispfad bleibt ein Einzelargument |
+| Deployment mit `PI_DOCKER='sudo docker'` | ✅ zunächst rot mit `sudo docker: not found`, nach Argumentvektor-Verarbeitung grün; `sudo` führt nachweislich `docker load` und `docker run` aus |
 | Node `--check` für sechs aktuell gerenderte Inline-Skripte mit Sonderzeichen-Basispfad | ✅ Syntax fehlerfrei und JSON-Strings ohne HTML-Entities; kein Ersatz für Browser-Layouttests |
 | Playwright Root `--list` | ⚠️ 237 Tests in 31 Dateien entdeckt, nicht ausgeführt |
 | Playwright Präfix `--list` | ⚠️ 5 Tests in einer Datei entdeckt, nicht ausgeführt |
@@ -116,6 +118,8 @@ Alle Rust-Prüfungen sind grün: 434 Tests in 22 Suites, Build, Check, Clippy un
 1. **Axum-Capture-/Wildcard-Syntax konnte im Basispfad einen Router-Panic auslösen.** Die Validierung lehnt `{}`, `:` und `*` nun vor dem Routerbau ab; Unit-Test und reale Starttests sind grün.
 2. **HTML-escapte Basispfade erzeugten fehlerhafte Inline-JavaScript-Strings.** In `<script>` werden HTML-Entities nicht dekodiert. Die drei betroffenen Stellen in `templates/index.html`, `templates/recipes/form.html` und `templates/recipes/confirm_delete.html` verwenden jetzt `|json|safe`; Askamas `serde_json`-Feature ist aktiviert. Der Regressionstest mit `/rezepte&archiv's` war zunächst rot und ist jetzt grün.
 3. **Akzeptierte Leer-/Nicht-ASCII-Zeichen erzeugten nicht routbare URLs.** Browser kodieren solche Pfade prozentual, Axum matcht hier jedoch literal. Die Validierung akzeptiert jetzt nur unkodierte ASCII-Pfadzeichen und lehnt auch Prozentkodierung kontrolliert ab. Der neue Regressionstest war zunächst rot und ist jetzt grün; `&` und `'` bleiben als literale Pfadzeichen erlaubt.
+4. **Die Remote-Shell interpretierte Sonderzeichen beim Deployment.** `pi/deploy_to_pi.sh` quotet jetzt alle SSH-Argumente zentral mit `printf '%q'`; der Image-Transfer und die übrigen Remote-Aufrufe wurden auf sichere Argumentvektoren umgestellt. Der Deployment-Test führt die erzeugten Befehle durch eine gefakte Remote-Shell aus und war bei `/rezepte&archiv` zunächst rot. Danach bleiben alle getesteten akzeptierten Sonderzeichen-Pfade unveränderte Einzelargumente.
+5. **Die erste Quotierungsfassung behandelte `PI_DOCKER='sudo docker'` als einen Dateinamen.** Der Follow-up-Audit fand diese Regression bei der dokumentierten Konfiguration. `PI_DOCKER` wird jetzt mit `read -r -a` in einen Argumentvektor zerlegt und in der Load-Pipeline als `"$@"` weitergereicht. Der zweite Deployment-Test war mit `sudo docker: not found` zunächst rot und ist nach der Umstellung grün.
 
 ---
 
@@ -144,7 +148,7 @@ Alle Rust-Prüfungen sind grün: 434 Tests in 22 Suites, Build, Check, Clippy un
 
 **Gesamtbewertung:** ⚠️ Nacharbeit beziehungsweise Verifikation erforderlich
 
-Die Implementierung und die statischen beziehungsweise Rust-seitigen Prüfungen sind überzeugend; die Review-Befunde zu Routensyntax, JavaScript-Serialisierung und URL-Kodierung wurden mit Regressionstests behoben. Der mobile Overflow-Fix ist implementiert, aber erst nach erfolgreichen Browser-, Docker- und Reverse-Proxy-Läufen fachlich abnehmbar.
+Die Implementierung und die statischen beziehungsweise Rust-seitigen Prüfungen sind überzeugend; die Review-Befunde zu Routensyntax, JavaScript-Serialisierung, URL-Kodierung und SSH-Deployment-Quotierung wurden mit Regressionstests behoben. Der mobile Overflow-Fix ist implementiert, aber erst nach erfolgreichen Browser-, Docker- und Reverse-Proxy-Läufen fachlich abnehmbar.
 
 **Nächste Schritte:**
 

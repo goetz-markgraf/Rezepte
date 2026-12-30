@@ -63,16 +63,17 @@
 
 ### Schritt 7: Docker, Deployment und Dokumentation
 - [x] `pi/Dockerfile` um `APP_BASE_PATH` mit leerem Default ergänzen und `scripts/healthcheck.sh` einbinden; das Skript normalisiert akzeptierte Werte wie `Config` und ruft `${APP_BASE_PATH}/health` auf.
-- [x] `pi/deploy_to_pi.sh` übergibt `APP_BASE_PATH` beim Containerstart, sodass ein Image für Root und Präfixbetrieb wiederverwendbar bleibt.
+- [x] `pi/deploy_to_pi.sh` übergibt `APP_BASE_PATH` beim Containerstart, sodass ein Image für Root und Präfixbetrieb wiederverwendbar bleibt. Sämtliche SSH-Argumente werden zentral für die Remote-Shell gequotet; auch der Image-Transfer und die übrigen Remote-Aufrufe verwenden diese sichere Argumentübergabe. `PI_DOCKER` wird als Argumentvektor gelesen, damit die dokumentierten Werte `docker` und `sudo docker` beide funktionieren.
 - [x] `docs/product/architecture.md` um Konfiguration, URL-/Routing-Regeln, Testaufteilung und Reverse-Proxy-Anforderungen ergänzen.
 - [x] `pi/PI.md` um das Optionale `APP_BASE_PATH=/rezepte`, Neustart ohne Image-Neubau und eine nginx-Beispielkonfiguration ohne Pfad-Strippen ergänzen.
 
 ### Schritt 8: Qualitätssicherung und Abschluss
 - [x] `cargo fmt --check` ausführen.
 - [x] `cargo clippy --all-targets -- -D warnings` ausführen.
-- [x] `cargo test --all-targets` für Root und die neuen Präfix-Tests ausführen (434 Tests in 22 Suites).
+- [x] `cargo test --all-targets` für Root und die neuen Präfix-Tests ausführen (436 Tests in 23 Suites).
 - [x] Die JSON-Serialisierung mit einem zunächst roten Regressionstest für `/rezepte&archiv's` absichern und sechs real gerenderte Inline-Skripte mit Node `--check` prüfen.
 - [x] Die Ablehnung von Leerzeichen, Nicht-ASCII, Prozentkodierung und weiteren nicht literalen Pfadzeichen mit einem zunächst roten Unit-Test absichern; 15 ungültige Werte real beim Start mit Exit 1 und ohne Panic prüfen.
+- [x] Die SSH-Deployment-Übergabe mit zunächst roten Integrationstests absichern; Root, `/rezepte` sowie Pfade mit `&`, `'`, Klammern, Semikolon und Dollarzeichen kommen als unveränderte Einzelargumente am Remote-Docker an. Ein zweiter Regressionstest sichert das dokumentierte `PI_DOCKER='sudo docker'` für Load und Run ab.
 - [ ] `npm run test:e2e` für Root und Präfix ausführen; aktuell durch fehlende Chromium-Systembibliotheken (`libglib-2.0.so.0` und weitere) in dieser Sandbox blockiert. Die statische Testerkennung ist kein Ersatz für den Browser-Lauf.
 - [x] Alle application-eigenen absoluten URLs in `templates/` und `src/routes/` erneut per Suche auf fehlende Präfixbehandlung prüfen.
 - [x] Story-Status und Checklisten aktualisieren, Review durchführen und `review.md` erstellen.
@@ -100,7 +101,7 @@ GET  /rezepte/health           → Healthcheck
 - `Cargo.toml`, `src/config.rs`, `src/main.rs`, `src/vision.rs`
 - `src/routes/mod.rs`, `src/routes/recipes.rs`, `src/routes/heute.rs`, `src/routes/wochenvorschau.rs`
 - `src/templates.rs`, `src/static/css/app.css` und alle application-URLs enthaltenden Dateien unter `templates/`
-- `tests/base_path.rs`, `tests/docker_healthcheck.rs`, `tests/e2e/responsive-layout.spec.ts` sowie bestehende Rust-Integrationstest-Helfer
+- `tests/base_path.rs`, `tests/docker_healthcheck.rs`, `tests/deploy_to_pi.rs`, `tests/e2e/responsive-layout.spec.ts` sowie bestehende Rust-Integrationstest-Helfer
 - `playwright.config.ts`, `playwright.base-path.config.ts`, `tests/e2e-base-path/`, `package.json`
 - `pi/Dockerfile`, `pi/deploy_to_pi.sh`, `pi/PI.md`, `scripts/healthcheck.sh`
 - `docs/product/architecture.md`, `docs/48-konfigurierbarer-basispfad/story.md`, `review.md`

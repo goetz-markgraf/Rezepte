@@ -275,7 +275,13 @@ mod tests {
             );
         }
 
-        for valid_path in ["/rezepte&archiv's", "/apps/rezepte", "/rezepte+(neu)"] {
+        for valid_path in [
+            "/rezepte&archiv's",
+            "/apps/rezepte",
+            "/rezepte+(neu)",
+            "/rezepte;archiv",
+            "/rezepte$archiv",
+        ] {
             config.app_base_path = normalize_base_path(valid_path);
             assert!(
                 config.validate().is_ok(),
