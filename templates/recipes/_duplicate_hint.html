@@ -4,7 +4,7 @@
   <ul class="duplicate-hint-list">
     {% for c in candidates %}
     <li>
-      <a href="/recipes/{{ c.id }}">{{ c.title }}</a>
+      <a href="{{ base_path }}/recipes/{{ c.id }}">{{ c.title }}</a>
     </li>
     {% endfor %}
   </ul>

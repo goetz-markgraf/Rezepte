@@ -18,7 +18,7 @@
 </div>
 {% endif %}
 
-<form method="POST" action="/recipes/merge" class="merge-form">
+<form method="POST" action="{{ base_path }}/recipes/merge" class="merge-form">
     <input type="hidden" name="source_id" value="{{ source_id }}">
     <input type="hidden" name="target_id" value="{{ target_id }}">
 
@@ -230,7 +230,7 @@
 
     <div class="merge-actions actions">
         <button type="submit" class="btn-primary">Zusammenführen</button>
-        <a href="/recipes/duplicates" class="btn-secondary">Abbrechen</a>
+        <a href="{{ base_path }}/recipes/duplicates" class="btn-secondary">Abbrechen</a>
     </div>
 </form>
 {% endblock %}

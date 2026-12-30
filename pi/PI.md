@@ -81,10 +81,24 @@ docker save rezepte:latest | gzip | ssh <PI_SSH_TARGET> 'gunzip | docker load'
 Der Reverse Proxy wird separat außerhalb dieses Repositories verwaltet. Die App und der extern verwaltete nginx-Container verwenden auf dem Pi das Host-Netzwerk (`--network host` beziehungsweise `network_mode: host`). Dadurch bezeichnet `127.0.0.1` in beiden Containern dieselbe Loopback-Schnittstelle des Pi:
 
 - Die App lauscht nur auf `127.0.0.1:8080` und ist nicht mehr direkt über `http://<IP-des-Pi>:8080` erreichbar.
-- Der extern verwaltete nginx-Container lauscht auf Port 80 und leitet alle HTTP-Requests an `http://127.0.0.1:8080` weiter.
-- Der Zugriff aus dem LAN erfolgt über `http://<IP-des-Pi>/`.
+- Der extern verwaltete nginx-Container lauscht auf Port 80 und leitet die für Rezepte bestimmten HTTP-Requests an `http://127.0.0.1:8080` weiter.
+- Der Zugriff aus dem LAN erfolgt standardmäßig über `http://<IP-des-Pi>/`, mit Basispfad entsprechend über `http://<IP-des-Pi>/rezepte/`.
 
 Das Host-Netzwerk wird für das App-Deployment auf dem Linux-basierten Raspberry Pi verwendet, nicht auf dem Mac.
+
+Bei gesetztem `APP_BASE_PATH` ist die App unter diesem Präfix erreichbar, beispielsweise unter `/rezepte`; `/rezepte` leitet query-erhaltend auf `/rezepte/` weiter. Der Reverse Proxy muss den Pfad unverändert an die App weiterreichen und das Präfix nicht entfernen. Für nginx genügt dafür beispielsweise:
+
+```nginx
+location = /rezepte {
+    proxy_pass http://127.0.0.1:8080;
+}
+
+location /rezepte/ {
+    proxy_pass http://127.0.0.1:8080;
+}
+```
+
+Die exakte Location leitet auch das nackte `/rezepte` an die App weiter, damit deren query-erhaltender Redirect auf `/rezepte/` funktionieren kann. Wichtig ist der fehlende trailing slash an `proxy_pass`. Die App erzeugt Links, Assets, Formulare, HTMX-Attribute und Redirects selbst mit dem Präfix; `sub_filter` und `proxy_redirect` sind dafür nicht erforderlich.
 
 ## Konfiguration
 
@@ -93,6 +107,7 @@ Die Skripte lesen diese optionalen Umgebungsvariablen:
 | Variable | Standard | Bedeutung |
 |----------|----------|-----------|
 | `IMAGE_NAME` | `rezepte:latest` | Name des lokalen und entfernten Images |
+| `APP_BASE_PATH` | leer | Optionaler URL-Basis-Pfad, beispielsweise `/rezepte` |
 | `BUILD_PLATFORM` | `linux/arm64` | Zielplattform für `build.sh` |
 | `PI_HOST` | `markgrafen-pi` | SSH-Hostname des Pi |
 | `PI_USER` | `$USER` | Benutzer für SSH und den Standard-Pfad |
@@ -102,5 +117,13 @@ Die Skripte lesen diese optionalen Umgebungsvariablen:
 | `CONTAINER_NAME` | `rezepte` | Name des App-Containers |
 | `PI_DOCKER` | `docker` | Docker-Kommando auf dem Pi |
 | `BACKUP_DIR` | `./backup` | Ziel für `backup_db.sh` |
+
+Der Basis-Pfad kann ohne Image-Neubau beim Deployment gesetzt werden:
+
+```bash
+APP_BASE_PATH=/rezepte pi/deploy_to_pi.sh
+```
+
+Der leere Standardwert hält die App weiterhin unter `/` erreichbar. Der Basispfad muss aus unkodierten ASCII-Pfadzeichen bestehen; Leerzeichen, Nicht-ASCII-Zeichen, Prozentkodierung, Query/Fragment, leere Segmente und Axum-Routensyntax werden beim Start abgelehnt.
 
 Auf einem Mac mit Apple Silicon läuft der ARM64-Build nativ. Auf einem Intel-Mac verwendet Docker Emulation; der Build kann dann deutlich länger dauern.

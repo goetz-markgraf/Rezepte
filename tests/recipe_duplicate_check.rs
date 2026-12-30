@@ -8,7 +8,9 @@ async fn setup_test_app() -> (axum::Router, tempfile::NamedTempFile) {
     let temp_file = tempfile::NamedTempFile::new().unwrap();
     let db_url = format!("sqlite:{}", temp_file.path().to_str().unwrap());
     let pool = create_pool(&db_url).await.unwrap();
-    let app = create_router(pool, rezepte::config::Config::from_env());
+    let mut config = rezepte::config::Config::from_env();
+    config.app_base_path.clear();
+    let app = create_router(pool, config);
     (app, temp_file)
 }
 
@@ -33,7 +35,12 @@ async fn create_recipe(app: axum::Router, title: &str) -> i64 {
         .unwrap()
         .to_string();
     // Location: /recipes/42
-    location.split('/').last().unwrap().parse::<i64>().unwrap()
+    location
+        .split('/')
+        .next_back()
+        .unwrap()
+        .parse::<i64>()
+        .unwrap()
 }
 
 #[tokio::test]

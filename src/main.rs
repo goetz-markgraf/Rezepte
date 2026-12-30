@@ -17,6 +17,7 @@ async fn main() -> Result<()> {
 
     // Load configuration
     let config = config::Config::from_env();
+    config.validate()?;
     let address = format!("{}:{}", config.host, config.port);
 
     // Create database pool

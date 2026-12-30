@@ -16,7 +16,7 @@
 </div>
 {% endif %}
 
-<form method="POST" action="/recipes/from-photo/analyze" enctype="multipart/form-data">
+<form method="POST" action="{{ base_path }}/recipes/from-photo/analyze" enctype="multipart/form-data">
     <div class="form-group">
         <label for="photo">Foto des Rezepts</label>
         <input
@@ -32,7 +32,7 @@
 
     <div class="form-actions">
         <button type="submit" id="analyze-btn" class="btn-primary btn-icon-text">{{ icons::icon_check() }}Analysieren</button>
-        <a href="/" class="btn-secondary btn-icon-text">{{ icons::icon_x() }}Abbrechen</a>
+        <a href="{{ base_path }}/" class="btn-secondary btn-icon-text">{{ icons::icon_x() }}Abbrechen</a>
     </div>
     <div id="analyze-loading" class="analyze-loading" hidden>
         <span class="analyze-spinner" aria-hidden="true"></span>

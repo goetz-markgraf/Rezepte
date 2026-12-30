@@ -10,6 +10,7 @@ PI_APP_DIR="${PI_APP_DIR:-/home/${PI_USER}/rezepte}"
 PI_DATA_DIR="${PI_DATA_DIR:-${PI_APP_DIR}/data}"
 CONTAINER_NAME="${CONTAINER_NAME:-rezepte}"
 PI_DOCKER="${PI_DOCKER:-docker}"
+APP_BASE_PATH="${APP_BASE_PATH:-}"
 
 remote() {
     # ssh verbindet die Argumente bewusst zu einem Kommando auf dem Pi.
@@ -52,6 +53,7 @@ remote_docker run -d \
     --env HOST=127.0.0.1 \
     --env PORT=8080 \
     --env RUST_LOG=info \
+    --env APP_BASE_PATH="${APP_BASE_PATH}" \
     "${IMAGE_NAME}"
 
 echo "Fertig. Die Datenbank wurde nicht kopiert oder ueberschrieben."

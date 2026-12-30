@@ -37,7 +37,9 @@ async fn spawn_app() -> SocketAddr {
         .expect("Failed to create database pool");
 
     // Create router
-    let app = rezepte::routes::create_router(db_pool, rezepte::config::Config::from_env());
+    let mut config = rezepte::config::Config::from_env();
+    config.app_base_path.clear();
+    let app = rezepte::routes::create_router(db_pool, config);
 
     // Spawn server
     tokio::spawn(async move {

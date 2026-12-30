@@ -1,3 +1,4 @@
+use crate::config::Config;
 use crate::emoji::recipe_emoji;
 use crate::error::AppError;
 use crate::models::get_recipes_drei_tage;
@@ -68,7 +69,10 @@ fn render_template<T: Template>(template: T) -> Result<String, AppError> {
 }
 
 /// Handler für GET /heute — zeigt die Rezepte von gestern, heute und morgen.
-pub async fn heute_handler(State(pool): State<Arc<SqlitePool>>) -> Result<Html<String>, AppError> {
+pub async fn heute_handler(
+    State(pool): State<Arc<SqlitePool>>,
+    State(config): State<Arc<Config>>,
+) -> Result<Html<String>, AppError> {
     let today = time::OffsetDateTime::now_utc().date();
     let gestern = today - time::Duration::days(1);
     let morgen = today + time::Duration::days(1);
@@ -136,6 +140,7 @@ pub async fn heute_handler(State(pool): State<Arc<SqlitePool>>) -> Result<Html<S
     ];
 
     let template = HeuteTemplate {
+        base_path: config.app_base_path.clone(),
         abschnitte,
         heute_anzeige: format_heute_anzeige(today),
     };

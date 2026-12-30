@@ -1,7 +1,7 @@
 # Story 48: Konfigurierbarer Basispfad
 
 **Epic:** Epic 7: Technische Grundlagen
-**Status:** In Arbeit
+**Status:** Implementiert – Browser- und Docker-Verifikation ausstehend
 
 ---
 
@@ -53,15 +53,16 @@ Dann funktionieren Navigation sowie Erstellen, Bearbeiten und Löschen weiterhin
 - Der Basispfad ist bei jedem Anwendungsstart konfigurierbar; ein Neubauen des Docker-Images ist nicht erforderlich.
 - Der Standardbetrieb unter `/` bleibt rückwärtskompatibel.
 - Es sind keine Datenbankmigrationen oder Änderungen an gespeicherten Rezeptdaten erforderlich.
-- Die Anwendung unterstützt weiterhin aktuelle Desktop- und Mobile-Browser.
-- Die bestehende Barrierefreiheit und die progressive Verbesserung mit HTMX bleiben erhalten.
+- Die Anwendung unterstützt weiterhin aktuelle Desktop- und Mobile-Browser; auf einem 390px breiten Mobile-Viewport darf weder das Formular noch der Header horizontal überlaufen. Geschlossene Tooltips und Menüs dürfen die Layoutbreite nicht vergrößern, geöffnete Tooltips bleiben bedienbar.
+- Die bestehende Barrierefreiheit und die progressive Verbesserung mit HTMX bleiben erhalten; die bestehenden Assertions für mobiles Formularfeld und Speichern-Button (mindestens 44px) bleiben ebenfalls erhalten.
 - Der Reverse Proxy oder Ingress kann andere Pfade unabhängig davon an andere Anwendungen weiterleiten.
 
 ### Teststrategie
 
-- Rust-Integrationstests prüfen den Betrieb mit und ohne Basispfad einschließlich Assets und Redirects.
+- Rust-Integrationstests prüfen den Betrieb mit und ohne Basispfad einschließlich Assets und Redirects. Unit- und Starttests decken ungültige Basispfade ab; ein Regressionstest stellt sicher, dass Inline-JavaScript auch akzeptierte Basispfade mit HTML-/JavaScript-Sonderzeichen wie `&` und `'` korrekt als JSON serialisiert.
 - Playwright prüft einen vollständigen Nutzerflow unter `/rezepte`, damit auch gerenderte Links und Browser-Navigation abgedeckt sind.
-- Die vorhandene Testsuite muss im Standardbetrieb weiterhin erfolgreich sein.
+- Die vorhandene Testsuite muss im Standardbetrieb weiterhin erfolgreich sein; ein deterministischer Mobile-Test seedet geplante Rezepte und prüft an beiden Viewport-Rändern geschlossene sowie geöffnete Tooltips bei 390px.
+- Die Browser-Ausführung und die mobile Overflow-Prüfung sind in der aktuellen Sandbox noch ausstehend, weil Chromium dort fehlende Systembibliotheken meldet.
 
 ### Abhängigkeiten & Rahmenbedingungen
 

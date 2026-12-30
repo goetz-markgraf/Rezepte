@@ -5,6 +5,7 @@ use askama::Template;
 #[derive(Template)]
 #[template(path = "recipes/_duplicate_hint.html")]
 pub struct DuplicateHintTemplate {
+    pub base_path: String,
     pub candidates: Vec<SimilarRecipe>,
 }
 
@@ -33,6 +34,7 @@ pub struct HeuteTagesabschnitt {
 #[derive(Template)]
 #[template(path = "heute.html")]
 pub struct HeuteTemplate {
+    pub base_path: String,
     /// Alle 3 Tagesabschnitte: gestern, heute, morgen
     pub abschnitte: Vec<HeuteTagesabschnitt>,
     /// Datum-Zeile im Seitenkopf: "Donnerstag, 2. April 2026"
@@ -64,6 +66,7 @@ pub struct Wochentag {
 #[derive(Template)]
 #[template(path = "wochenvorschau.html")]
 pub struct WochenvorschauTemplate {
+    pub base_path: String,
     /// Alle 15 Tage (ab heute) mit ihren Rezepten.
     pub tage: Vec<Wochentag>,
     /// Zeitraum-Anzeige: "04.04.2026 – 18.04.2026"
@@ -75,6 +78,7 @@ pub struct WochenvorschauTemplate {
 #[derive(Template)]
 #[template(path = "error/not_found.html")]
 pub struct NotFoundTemplate {
+    pub base_path: String,
     pub message: String,
 }
 
@@ -89,6 +93,7 @@ pub struct WeekdayPickerRecipeInfo {
 #[derive(Template)]
 #[template(path = "recipes/form.html")]
 pub struct RecipeFormTemplate {
+    pub base_path: String,
     pub categories: Vec<String>,
     pub errors: Vec<String>,
     pub title: String,
@@ -107,6 +112,7 @@ pub struct RecipeFormTemplate {
 #[derive(Template)]
 #[template(path = "recipes/detail.html")]
 pub struct RecipeDetailTemplate {
+    pub base_path: String,
     pub id: i64,
     pub title: String,
     pub categories: Vec<String>,
@@ -125,6 +131,7 @@ pub struct RecipeDetailTemplate {
 #[derive(Template)]
 #[template(path = "recipes/confirm_delete.html")]
 pub struct ConfirmDeleteTemplate {
+    pub base_path: String,
     pub id: i64,
     pub title: String,
 }
@@ -151,6 +158,7 @@ pub struct SavedFilterItem {
 #[derive(Template)]
 #[template(path = "index.html")]
 pub struct IndexTemplate {
+    pub base_path: String,
     pub recipes: Vec<RecipeListItem>,
     pub deleted_title: Option<String>,
     pub search_query: String,
@@ -205,6 +213,7 @@ pub struct RecipeListItem {
 impl Default for RecipeFormTemplate {
     fn default() -> Self {
         Self {
+            base_path: String::new(),
             categories: crate::models::VALID_CATEGORIES
                 .iter()
                 .map(|&s| s.to_string())
@@ -222,8 +231,11 @@ impl Default for RecipeFormTemplate {
 }
 
 impl RecipeFormTemplate {
-    pub fn new() -> Self {
-        Self::default()
+    pub fn new(base_path: String) -> Self {
+        Self {
+            base_path,
+            ..Self::default()
+        }
     }
 }
 
@@ -239,6 +251,7 @@ pub struct DublettenPaarItem {
 #[derive(Template)]
 #[template(path = "recipes/from_photo.html")]
 pub struct PhotoUploadTemplate {
+    pub base_path: String,
     pub error: Option<String>,
     #[allow(dead_code)]
     pub vision_enabled: bool,
@@ -248,6 +261,7 @@ pub struct PhotoUploadTemplate {
 #[derive(Template)]
 #[template(path = "recipes/duplicates.html")]
 pub struct DublettenUebersichtTemplate {
+    pub base_path: String,
     pub paare: Vec<DublettenPaarItem>,
 }
 
@@ -266,6 +280,7 @@ pub struct MergeRezeptInfo {
 #[derive(Template)]
 #[template(path = "recipes/merge.html")]
 pub struct MergeTemplate {
+    pub base_path: String,
     pub rezept_a: MergeRezeptInfo,
     pub rezept_b: MergeRezeptInfo,
     pub source_id: i64,

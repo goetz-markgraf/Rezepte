@@ -27,16 +27,18 @@ WORKDIR /app
 
 COPY --from=builder /app/target/release/rezepte /usr/local/bin/rezepte
 COPY --from=builder /app/src/static /app/src/static
+COPY --chmod=755 scripts/healthcheck.sh /usr/local/bin/rezepte-healthcheck
 
 ENV DATABASE_URL="sqlite:/data/recipes.db" \
     HOST="127.0.0.1" \
     PORT="8080" \
-    RUST_LOG="info"
+    RUST_LOG="info" \
+    APP_BASE_PATH=""
 
 EXPOSE 8080
 VOLUME ["/data"]
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
-    CMD curl --fail --silent --show-error http://127.0.0.1:8080/health || exit 1
+    CMD ["/usr/local/bin/rezepte-healthcheck"]
 
 CMD ["rezepte"]

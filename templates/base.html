@@ -5,19 +5,19 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% block title %}Rezepte{% endblock %}</title>
-    <link rel="stylesheet" href="/static/css/app.css">
-    <script src="/static/htmx.js"></script>
-    <link rel="icon" type="image/png" href="/static/img/logo.png">
+    <link rel="stylesheet" href="{{ base_path }}/static/css/app.css">
+    <script src="{{ base_path }}/static/htmx.js"></script>
+    <link rel="icon" type="image/png" href="{{ base_path }}/static/img/logo.png">
 </head>
 <body>
     <header>
-        <a href="/" class="site-title"><img src="/static/img/logo.png" alt="Rezepte" height="32" style="border-radius: 6px;"></a>
+        <a href="{{ base_path }}/" class="site-title"><img src="{{ base_path }}/static/img/logo.png" alt="Rezepte" height="32" style="border-radius: 6px;"></a>
         <nav class="main-nav" aria-label="Hauptnavigation">
             {% block header_actions %}
-            <a href="/recipes/new" class="nav-link">Neues Rezept</a>
+            <a href="{{ base_path }}/recipes/new" class="nav-link">Neues Rezept</a>
             {% endblock %}
-            <a href="/?filter=laenger-nicht-gemacht&kategorie=Mittagessen" class="nav-link" aria-label="Inspiration: Länger nicht gemachte Mittagessen">Inspiration</a>
-            <a href="/wochenvorschau" class="nav-link">Wochenvorschau</a>
+            <a href="{{ base_path }}/?filter=laenger-nicht-gemacht&kategorie=Mittagessen" class="nav-link" aria-label="Inspiration: Länger nicht gemachte Mittagessen">Inspiration</a>
+            <a href="{{ base_path }}/wochenvorschau" class="nav-link">Wochenvorschau</a>
             <div class="hamburger-menu-container">
                 <button 
                     type="button"
@@ -35,8 +35,8 @@
                     role="menu" 
                     aria-hidden="true"
                 >
-                    <a href="/heute" class="hamburger-menu-item" role="menuitem">Heute</a>
-                    <a href="/recipes/duplicates" class="hamburger-menu-item" role="menuitem">Dubletten prüfen</a>
+                    <a href="{{ base_path }}/heute" class="hamburger-menu-item" role="menuitem">Heute</a>
+                    <a href="{{ base_path }}/recipes/duplicates" class="hamburger-menu-item" role="menuitem">Dubletten prüfen</a>
                 </div>
             </div>
         </nav>

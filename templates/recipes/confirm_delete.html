@@ -16,8 +16,8 @@
     </div>
 
     <div class="confirm-actions">
-        <a href="/recipes/{{ id }}" class="btn-primary btn-icon-text" aria-label="Abbrechen und zurück zum Rezept">{{ icons::icon_x() }}Abbrechen</a>
-        <form method="POST" action="/recipes/{{ id }}/delete" class="inline-form">
+        <a href="{{ base_path }}/recipes/{{ id }}" class="btn-primary btn-icon-text" aria-label="Abbrechen und zurück zum Rezept">{{ icons::icon_x() }}Abbrechen</a>
+        <form method="POST" action="{{ base_path }}/recipes/{{ id }}/delete" class="inline-form">
             <button type="submit" class="btn-danger btn-icon-text" aria-label="Rezept endgültig löschen">{{ icons::icon_trash_2() }}Wirklich löschen</button>
         </form>
     </div>
@@ -26,7 +26,7 @@
 <script>
 document.addEventListener('keydown', function(e) {
     if (e.key === 'Escape') {
-        window.location.href = '/recipes/{{ id }}';
+        window.location.href = {{ base_path|json|safe }} + '/recipes/{{ id }}';
     }
 });
 </script>

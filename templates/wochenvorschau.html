@@ -32,7 +32,7 @@
             {% else %}
             <ul class="wochentag-rezepte">
                 {% for rezept in tag.rezepte %}
-                <li>{% if let Some(emoji) = rezept.emoji %}<span class="recipe-emoji">{{ emoji }}</span> {% endif %}<a href="/recipes/{{ rezept.id }}">{{ rezept.title }}</a></li>
+                <li>{% if let Some(emoji) = rezept.emoji %}<span class="recipe-emoji">{{ emoji }}</span> {% endif %}<a href="{{ base_path }}/recipes/{{ rezept.id }}">{{ rezept.title }}</a></li>
                 {% endfor %}
             </ul>
             {% endif %}
@@ -42,6 +42,6 @@
 </dl>
  
 <div class="wochenvorschau-actions">
-    <a href="/" class="btn-link">Zur Rezeptliste</a>
+    <a href="{{ base_path }}/" class="btn-link">Zur Rezeptliste</a>
 </div>
 {% endblock %}

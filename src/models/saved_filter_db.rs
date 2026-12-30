@@ -53,5 +53,3 @@ pub async fn delete_saved_filter(pool: &SqlitePool, id: i64) -> Result<(), sqlx:
 
     Ok(())
 }
-
-

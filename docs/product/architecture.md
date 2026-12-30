@@ -1,7 +1,7 @@
 # Architecture Document - Rezepte
 
 **Status:** In Progress  
-**Letzte Aktualisierung:** 2026-03-21
+**Letzte Aktualisierung:** 2026-12-30
 
 ---
 
@@ -203,6 +203,10 @@ POST /recipes/{id}/delete → Rezept löschen (mit Confirmation)
 GET  /recipes?planned=next-7-days → Geplante Rezeite (Wochenplanung)
 ```
 
+### Optionaler Basis-Pfad
+
+`APP_BASE_PATH` erlaubt den Betrieb unter einem literalen Präfix wie `/rezepte`; standardmäßig bleibt die App unter `/` erreichbar. Werte mit Query, Fragment, leeren Segmenten, Axum-Capture-/Wildcard-Syntax (`{}`, `:`, `*`) oder Zeichen außerhalb der unkodierten ASCII-Pfadzeichen (einschließlich Leerzeichen, Nicht-ASCII und Prozentkodierung) werden vor dem Routerbau abgelehnt. Dadurch stimmen die gerenderten URLs mit den literalen Axum-Routen überein. Die internen Routen bleiben unprefixed und werden als genesteter Router unter dem Basis-Pfad registriert. `/rezepte` leitet query-erhaltend auf `/rezepte/` weiter. Templates, Redirects sowie Links für Assets, Formulare und HTMX erhalten das Präfix zentral. Basispfade in Inline-JavaScript werden mit Askamas JSON-Filter (`|json|safe`) serialisiert, damit HTML- und JavaScript-Sonderzeichen korrekt erhalten bleiben.
+
 ### Query-Parameter für Filter
 
 | Parameter | Wert | Beschreibung |
@@ -251,6 +255,8 @@ Der Transfer verwendet `docker save | gzip | ssh ... 'gunzip | docker load'`; ei
 
 Die vollständigen Variablen sind in `pi/PI.md` dokumentiert.
 
+Für einen Basis-Pfad wie `/rezepte` wird `APP_BASE_PATH` beim Deployment übergeben; ein Image-Neubau ist dafür nicht nötig. Der Reverse Proxy reicht den Pfad einschließlich Präfix unverändert an die App weiter und entfernt ihn nicht. `scripts/healthcheck.sh` normalisiert akzeptierte Konfigurationswerte wie die Anwendung und ruft entsprechend `/health` ohne Präfix beziehungsweise `/rezepte/health` mit Präfix auf.
+
 ### Datenbank-Backup
 
 **Backup vom Pi auf den Mac:**
@@ -275,6 +281,7 @@ Das Skript liest standardmäßig `/home/<PI_USER>/rezepte/data/recipes.db` und s
 | `DATABASE_URL` | `sqlite:data/recipes.db` lokal, `sqlite:/data/recipes.db` im Container | Pfad zur SQLite-Datei |
 | `HOST` | `127.0.0.1` lokal und im Pi-Deployment | Bind-Adresse des HTTP-Servers |
 | `PORT` | `8080` | Server-Port |
+| `APP_BASE_PATH` | leer | Optionaler URL-Basis-Pfad, beispielsweise `/rezepte` |
 | `RUST_LOG` | `info` | Logging-Level |
 | `STATIC_DIR` | `src/static` | Pfad zu CSS/Assets |
 | `TEMPLATE_DIR` | `src/templates` | Pfad zu Askama-Templates |
@@ -303,15 +310,20 @@ Das Skript liest standardmäßig `/home/<PI_USER>/rezepte/data/recipes.db` und s
 - **Isolation:** Separate SQLite-Datenbank pro Test-Run via `TEST_DATABASE_URL`
 - **App-Start:** Automatisch via Playwright `webServer` Config
 - **Befehl:** `npm run test:e2e`
+- **Root-Suite:** Die bestehenden Playwright-Tests laufen auf Port `8081` mit ausdrücklich leerem `APP_BASE_PATH` gegen `/`.
+- **Prefix-Suite:** Eine separate Playwright-Suite startet auf Port `8082` mit eigener SQLite-Datei und `APP_BASE_PATH=/rezepte`; sie prüft Routing, Redirects sowie präfixierte Links, Assets, Formulare und HTMX-Attribute.
 
 **Struktur:**
 ```
 tests/
 ├── seeds/              # SQL-Dateien mit Testdaten
-│   └── 001_test_recipes.sql
-├── e2e/                # Playwright Test-Dateien
-│   └── recipes.spec.ts
-└── playwright.config.ts
+├── e2e/                # Playwright Root-Suite
+├── e2e-base-path/      # Playwright Prefix-Suite
+├── base_path.rs        # Rust-Integrationstests für beide Modi
+└── docker_healthcheck.rs
+playwright.config.ts
+playwright.base-path.config.ts
+scripts/healthcheck.sh
 ```
 
 **Prozess:**

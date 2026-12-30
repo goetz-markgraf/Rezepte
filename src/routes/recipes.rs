@@ -1,3 +1,4 @@
+use crate::config::Config;
 use crate::emoji::recipe_emoji;
 use crate::error::AppError;
 use crate::markdown::render_and_sanitize;
@@ -15,7 +16,6 @@ use crate::templates::{
     WeekdayPickerRecipeInfo,
 };
 use crate::vision;
-use crate::config::Config;
 use askama::Template;
 use axum::{
     extract::{Path, Query, RawQuery, State},
@@ -498,6 +498,7 @@ pub async fn index(
     );
 
     let template = IndexTemplate {
+        base_path: config.app_base_path.clone(),
         recipes: recipe_items,
         deleted_title: query.deleted,
         search_query,
@@ -556,11 +557,12 @@ async fn load_planned_recipes_for_weekday_picker(
 /// Zeigt das Formular zum Erstellen eines neuen Rezepts.
 pub async fn new_recipe_form(
     State(pool): State<Arc<SqlitePool>>,
+    State(config): State<Arc<Config>>,
 ) -> Result<impl IntoResponse, AppError> {
     let planned_recipes = load_planned_recipes_for_weekday_picker(&pool).await?;
     let template = RecipeFormTemplate {
         planned_recipes,
-        ..RecipeFormTemplate::new()
+        ..RecipeFormTemplate::new(config.app_base_path.clone())
     };
     Ok(Html(render_template(template)?))
 }
@@ -568,6 +570,7 @@ pub async fn new_recipe_form(
 /// Verarbeitet das Formular zum Erstellen eines neuen Rezepts und speichert es in der Datenbank.
 pub async fn create_recipe_handler(
     State(pool): State<Arc<SqlitePool>>,
+    State(config): State<Arc<Config>>,
     axum::extract::RawForm(body): axum::extract::RawForm,
 ) -> Result<impl IntoResponse, AppError> {
     let params = parse_form_data(&body);
@@ -601,6 +604,7 @@ pub async fn create_recipe_handler(
     if let Err(errors) = recipe.validate() {
         let planned_recipes = load_planned_recipes_for_weekday_picker(&pool).await?;
         let template = RecipeFormTemplate {
+            base_path: config.app_base_path.clone(),
             categories: VALID_CATEGORIES
                 .iter()
                 .map(|&s: &&str| s.to_string())
@@ -618,12 +622,13 @@ pub async fn create_recipe_handler(
     }
 
     let id = create_recipe(&pool, &recipe).await?;
-    Ok(Redirect::to(&format!("/recipes/{}", id)).into_response())
+    Ok(Redirect::to(&config.app_url(&format!("/recipes/{id}"))).into_response())
 }
 
 /// Zeigt die Detailansicht eines Rezepts. Unterstützt `?success=1` für Erfolgsmeldungen.
 pub async fn show_recipe(
     State(pool): State<Arc<SqlitePool>>,
+    State(config): State<Arc<Config>>,
     Path(id): Path<i64>,
     Query(query): Query<RecipeDetailQuery>,
 ) -> Result<impl IntoResponse, AppError> {
@@ -631,6 +636,7 @@ pub async fn show_recipe(
 
     let Some(recipe) = recipe_option else {
         let template = NotFoundTemplate {
+            base_path: config.app_base_path.clone(),
             message: format!("Rezept mit ID {} wurde nicht gefunden.", id),
         };
         let html = render_template(template)?;
@@ -641,6 +647,7 @@ pub async fn show_recipe(
     let ingredients = render_and_sanitize(recipe.ingredients.as_deref());
     let instructions = render_and_sanitize(recipe.instructions.as_deref());
     let template = RecipeDetailTemplate {
+        base_path: config.app_base_path.clone(),
         id: recipe.id,
         title: recipe.title.clone(),
         categories: recipe.categories_vec(),
@@ -658,6 +665,7 @@ pub async fn show_recipe(
 /// Zeigt das Formular zum Bearbeiten eines bestehenden Rezepts, vorausgefüllt mit den aktuellen Daten.
 pub async fn edit_recipe_form(
     State(pool): State<Arc<SqlitePool>>,
+    State(config): State<Arc<Config>>,
     Path(id): Path<i64>,
 ) -> Result<impl IntoResponse, AppError> {
     let recipe: Recipe = get_recipe_by_id(&pool, id)
@@ -667,6 +675,7 @@ pub async fn edit_recipe_form(
     let planned_date = format_planned_date_input(recipe.planned_date);
     let planned_recipes = load_planned_recipes_for_weekday_picker(&pool).await?;
     let template = RecipeFormTemplate {
+        base_path: config.app_base_path.clone(),
         categories: VALID_CATEGORIES.iter().map(|&s| s.to_string()).collect(),
         errors: Vec::new(),
         title: recipe.title.clone(),
@@ -684,6 +693,7 @@ pub async fn edit_recipe_form(
 /// Verarbeitet das Formular zum Bearbeiten eines Rezepts und aktualisiert es in der Datenbank.
 pub async fn update_recipe_handler(
     State(pool): State<Arc<SqlitePool>>,
+    State(config): State<Arc<Config>>,
     Path(id): Path<i64>,
     axum::extract::RawForm(body): axum::extract::RawForm,
 ) -> Result<impl IntoResponse, AppError> {
@@ -718,6 +728,7 @@ pub async fn update_recipe_handler(
     if let Err(errors) = recipe.validate() {
         let planned_recipes = load_planned_recipes_for_weekday_picker(&pool).await?;
         let template = RecipeFormTemplate {
+            base_path: config.app_base_path.clone(),
             categories: VALID_CATEGORIES.iter().map(|&s| s.to_string()).collect(),
             errors,
             title,
@@ -740,12 +751,13 @@ pub async fn update_recipe_handler(
             other => AppError::Database(other),
         })?;
 
-    Ok(Redirect::to(&format!("/recipes/{}?success=1", id)).into_response())
+    Ok(Redirect::to(&config.app_url(&format!("/recipes/{id}?success=1"))).into_response())
 }
 
 /// Zeigt die Bestätigungsseite zum Löschen eines Rezepts.
 pub async fn confirm_delete(
     State(pool): State<Arc<SqlitePool>>,
+    State(config): State<Arc<Config>>,
     Path(id): Path<i64>,
 ) -> Result<impl IntoResponse, AppError> {
     let recipe: Recipe = get_recipe_by_id(&pool, id)
@@ -753,6 +765,7 @@ pub async fn confirm_delete(
         .ok_or_else(|| AppError::NotFound(format!("Rezept mit ID {} nicht gefunden", id)))?;
 
     let template = ConfirmDeleteTemplate {
+        base_path: config.app_base_path.clone(),
         id: recipe.id,
         title: recipe.title,
     };
@@ -762,6 +775,7 @@ pub async fn confirm_delete(
 /// Löscht ein Rezept und leitet zur Übersichtsseite mit Erfolgsmeldung weiter.
 pub async fn delete_recipe_handler(
     State(pool): State<Arc<SqlitePool>>,
+    State(config): State<Arc<Config>>,
     Path(id): Path<i64>,
 ) -> Result<impl IntoResponse, AppError> {
     let recipe: Recipe = get_recipe_by_id(&pool, id)
@@ -778,13 +792,14 @@ pub async fn delete_recipe_handler(
     })?;
 
     let encoded_title = urlencoding::encode(&title);
-    Ok(Redirect::to(&format!("/?deleted={encoded_title}")).into_response())
+    Ok(Redirect::to(&config.app_url(&format!("/?deleted={encoded_title}"))).into_response())
 }
 
 /// Speichert den aktuellen Filterzustand unter einem Namen.
 /// Bei Duplikat-Namen → Redirect mit Fehler-Query-Parameter.
 pub async fn create_saved_filter_handler(
     State(pool): State<Arc<SqlitePool>>,
+    State(config): State<Arc<Config>>,
     axum::extract::RawForm(body): axum::extract::RawForm,
 ) -> Result<impl IntoResponse, AppError> {
     let params = parse_form_data(&body);
@@ -815,11 +830,11 @@ pub async fn create_saved_filter_handler(
                 query_string
             )
         };
-        return Ok(Redirect::to(&redirect_url).into_response());
+        return Ok(Redirect::to(&config.app_url(&redirect_url)).into_response());
     }
 
     match create_saved_filter(&pool, &filter).await {
-        Ok(_) => Ok(Redirect::to(&format!("/?{}", query_string)).into_response()),
+        Ok(_) => Ok(Redirect::to(&config.app_url(&format!("/?{query_string}"))).into_response()),
         Err(sqlx::Error::Database(db_err)) if db_err.is_unique_violation() => {
             let encoded_name = urlencoding::encode(&name);
             let redirect_url = if query_string.is_empty() {
@@ -830,7 +845,7 @@ pub async fn create_saved_filter_handler(
                     query_string
                 )
             };
-            Ok(Redirect::to(&redirect_url).into_response())
+            Ok(Redirect::to(&config.app_url(&redirect_url)).into_response())
         }
         Err(e) => Err(AppError::Database(e)),
     }
@@ -841,6 +856,7 @@ pub async fn create_saved_filter_handler(
 /// Ohne HTMX: Redirect zu `/`.
 pub async fn delete_saved_filter_handler(
     State(pool): State<Arc<SqlitePool>>,
+    State(config): State<Arc<Config>>,
     Path(id): Path<i64>,
     headers: HeaderMap,
 ) -> Result<impl IntoResponse, AppError> {
@@ -860,7 +876,7 @@ pub async fn delete_saved_filter_handler(
     if is_htmx {
         Ok(StatusCode::OK.into_response())
     } else {
-        Ok(Redirect::to("/").into_response())
+        Ok(Redirect::to(&config.app_url("/")).into_response())
     }
 }
 
@@ -876,6 +892,7 @@ pub struct CheckDuplicateQuery {
 /// Bei DB-Fehler oder kurzem Titel wird ein leeres Fragment zurückgegeben (Graceful Degradation).
 pub async fn check_duplicate(
     State(pool): State<Arc<SqlitePool>>,
+    State(config): State<Arc<Config>>,
     Query(params): Query<CheckDuplicateQuery>,
 ) -> impl IntoResponse {
     let title = params.title.unwrap_or_default();
@@ -883,7 +900,10 @@ pub async fn check_duplicate(
         .await
         .unwrap_or_default();
 
-    let template = DuplicateHintTemplate { candidates };
+    let template = DuplicateHintTemplate {
+        base_path: config.app_base_path.clone(),
+        candidates,
+    };
     let html = template.render().unwrap_or_default();
 
     Html(html)
@@ -893,6 +913,7 @@ pub async fn check_duplicate(
 /// Findet alle potentiellen Dubletten-Paare und stellt sie als vollständige HTML-Seite dar.
 pub async fn duplicates_handler(
     State(pool): State<Arc<SqlitePool>>,
+    State(config): State<Arc<Config>>,
 ) -> Result<impl IntoResponse, AppError> {
     let paare = find_all_duplicate_pairs(&pool).await?;
     let paar_items: Vec<DublettenPaarItem> = paare
@@ -904,7 +925,10 @@ pub async fn duplicates_handler(
             titel_b: p.rezept_b.title,
         })
         .collect();
-    let template = DublettenUebersichtTemplate { paare: paar_items };
+    let template = DublettenUebersichtTemplate {
+        base_path: config.app_base_path.clone(),
+        paare: paar_items,
+    };
     Ok(Html(render_template(template)?))
 }
 
@@ -933,6 +957,7 @@ fn recipe_to_merge_info(recipe: &Recipe) -> MergeRezeptInfo {
 /// GET /recipes/merge?source=ID&target=ID
 pub async fn merge_form_handler(
     State(pool): State<Arc<SqlitePool>>,
+    State(config): State<Arc<Config>>,
     Query(query): Query<MergeQuery>,
 ) -> Result<impl IntoResponse, AppError> {
     let source_id = query.source.ok_or_else(|| {
@@ -955,6 +980,7 @@ pub async fn merge_form_handler(
     let _ = determine_merge_target(&source, &target); // nur für zukünftige Erweiterungen
 
     let template = MergeTemplate {
+        base_path: config.app_base_path.clone(),
         rezept_a: recipe_to_merge_info(&source),
         rezept_b: recipe_to_merge_info(&target),
         source_id,
@@ -969,6 +995,7 @@ pub async fn merge_form_handler(
 /// POST /recipes/merge
 pub async fn merge_handler(
     State(pool): State<Arc<SqlitePool>>,
+    State(config): State<Arc<Config>>,
     axum::extract::RawForm(body): axum::extract::RawForm,
 ) -> Result<impl IntoResponse, AppError> {
     let params = parse_form_data(&body);
@@ -1066,6 +1093,7 @@ pub async fn merge_handler(
 
     if let Err(errors) = recipe.validate() {
         let template = MergeTemplate {
+            base_path: config.app_base_path.clone(),
             rezept_a: recipe_to_merge_info(&source),
             rezept_b: recipe_to_merge_info(&target),
             source_id,
@@ -1084,7 +1112,7 @@ pub async fn merge_handler(
             other => AppError::Database(other),
         })?;
 
-    Ok(Redirect::to(&format!("/recipes/{}?success=1", target_id)).into_response())
+    Ok(Redirect::to(&config.app_url(&format!("/recipes/{target_id}?success=1"))).into_response())
 }
 
 /// Zeigt die Upload-Seite "Rezept aus Foto erstellen".
@@ -1093,6 +1121,7 @@ pub async fn photo_upload_form(
     State(config): State<Arc<Config>>,
 ) -> Result<impl IntoResponse, AppError> {
     let template = PhotoUploadTemplate {
+        base_path: config.app_base_path.clone(),
         error: None,
         vision_enabled: config.vision_enabled(),
     };
@@ -1109,33 +1138,39 @@ pub async fn analyze_photo_handler(
     let mut image_bytes: Option<Vec<u8>> = None;
     let mut mime_type = "image/jpeg".to_string();
 
-    while let Some(field) = multipart.next_field().await.map_err(|e| {
-        AppError::BadRequest(format!("Fehler beim Lesen des Uploads: {}", e))
-    })? {
+    while let Some(field) = multipart
+        .next_field()
+        .await
+        .map_err(|e| AppError::BadRequest(format!("Fehler beim Lesen des Uploads: {}", e)))?
+    {
         if field.name() == Some("photo") {
-            let content_type = field
-                .content_type()
-                .unwrap_or("image/jpeg")
-                .to_string();
-            let bytes = field.bytes().await.map_err(|e| {
-                AppError::BadRequest(format!("Fehler beim Lesen der Datei: {}", e))
-            })?;
+            let content_type = field.content_type().unwrap_or("image/jpeg").to_string();
+            let bytes = field
+                .bytes()
+                .await
+                .map_err(|e| AppError::BadRequest(format!("Fehler beim Lesen der Datei: {}", e)))?;
 
             if bytes.is_empty() {
                 let template = PhotoUploadTemplate {
+                    base_path: config.app_base_path.clone(),
                     error: Some("Bitte ein Foto auswählen.".to_string()),
                     vision_enabled: config.vision_enabled(),
                 };
-                return Ok((StatusCode::BAD_REQUEST, Html(render_template(template)?)).into_response());
+                return Ok(
+                    (StatusCode::BAD_REQUEST, Html(render_template(template)?)).into_response()
+                );
             }
 
             const MAX_SIZE: usize = 10 * 1024 * 1024; // 10 MB
             if bytes.len() > MAX_SIZE {
                 let template = PhotoUploadTemplate {
+                    base_path: config.app_base_path.clone(),
                     error: Some("Das Foto ist zu groß. Maximale Größe: 10 MB.".to_string()),
                     vision_enabled: config.vision_enabled(),
                 };
-                return Ok((StatusCode::BAD_REQUEST, Html(render_template(template)?)).into_response());
+                return Ok(
+                    (StatusCode::BAD_REQUEST, Html(render_template(template)?)).into_response()
+                );
             }
 
             mime_type = content_type;
@@ -1147,6 +1182,7 @@ pub async fn analyze_photo_handler(
         Some(b) => b,
         None => {
             let template = PhotoUploadTemplate {
+                base_path: config.app_base_path.clone(),
                 error: Some("Bitte ein Foto auswählen.".to_string()),
                 vision_enabled: config.vision_enabled(),
             };
@@ -1158,21 +1194,24 @@ pub async fn analyze_photo_handler(
         Ok(e) => e,
         Err(AppError::BadRequest(msg)) => {
             let template = PhotoUploadTemplate {
+                base_path: config.app_base_path.clone(),
                 error: Some(msg),
                 vision_enabled: config.vision_enabled(),
             };
-            return Ok((StatusCode::UNPROCESSABLE_ENTITY, Html(render_template(template)?)).into_response());
+            return Ok((
+                StatusCode::UNPROCESSABLE_ENTITY,
+                Html(render_template(template)?),
+            )
+                .into_response());
         }
         Err(e) => return Err(e),
     };
 
     let planned_recipes = load_planned_recipes_for_weekday_picker(&pool).await?;
-    let selected_categories = extract
-        .category
-        .map(|c| vec![c])
-        .unwrap_or_default();
+    let selected_categories = extract.category.map(|c| vec![c]).unwrap_or_default();
 
     let template = RecipeFormTemplate {
+        base_path: config.app_base_path.clone(),
         categories: VALID_CATEGORIES.iter().map(|&s| s.to_string()).collect(),
         errors: Vec::new(),
         title: extract.title,

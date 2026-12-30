@@ -1,13 +1,14 @@
 use axum::{
-    extract::FromRef,
+    extract::{FromRef, OriginalUri, State},
+    response::Redirect,
     routing::{get, post},
     Router,
 };
 
+use axum::extract::DefaultBodyLimit;
 use sqlx::SqlitePool;
 use std::sync::Arc;
 use tower_http::services::ServeDir;
-use axum::extract::DefaultBodyLimit;
 
 pub mod heute;
 pub mod recipes;
@@ -37,8 +38,9 @@ pub fn create_router(pool: SqlitePool, config: crate::config::Config) -> Router 
         pool: Arc::new(pool),
         config: Arc::new(config),
     };
+    let base_path = state.config.app_base_path.clone();
 
-    Router::new()
+    let app = Router::new()
         .route("/", get(recipes::index))
         .route("/health", get(health_check))
         .route(
@@ -54,10 +56,7 @@ pub fn create_router(pool: SqlitePool, config: crate::config::Config) -> Router 
             "/recipes/merge",
             get(recipes::merge_form_handler).post(recipes::merge_handler),
         )
-        .route(
-            "/recipes/from-photo",
-            get(recipes::photo_upload_form),
-        )
+        .route("/recipes/from-photo", get(recipes::photo_upload_form))
         .route(
             "/recipes/from-photo/analyze",
             post(recipes::analyze_photo_handler),
@@ -78,8 +77,28 @@ pub fn create_router(pool: SqlitePool, config: crate::config::Config) -> Router 
         .route("/api/test/clear-recipes", post(test::clear_recipes))
         .route("/api/test/seed-recipe", post(test::seed_recipe))
         .nest_service("/static", ServeDir::new("src/static"))
-        .layer(DefaultBodyLimit::max(15 * 1024 * 1024)) // 15 MB für Foto-Uploads
-        .with_state(state)
+        .layer(DefaultBodyLimit::max(15 * 1024 * 1024)); // 15 MB für Foto-Uploads
+
+    if base_path.is_empty() {
+        app.with_state(state)
+    } else {
+        Router::new()
+            .route(&base_path, get(redirect_to_canonical_base_path))
+            .nest(&format!("{base_path}/"), app)
+            .with_state(state)
+    }
+}
+
+async fn redirect_to_canonical_base_path(
+    State(config): State<Arc<crate::config::Config>>,
+    OriginalUri(uri): OriginalUri,
+) -> Redirect {
+    let mut location = config.app_url("/");
+    if let Some(query) = uri.query() {
+        location.push('?');
+        location.push_str(query);
+    }
+    Redirect::to(&location)
 }
 
 async fn health_check() -> &'static str {

@@ -1,12 +1,10 @@
+use crate::config::Config;
 use crate::emoji::recipe_emoji;
 use crate::error::AppError;
 use crate::models::get_recipes_current_week;
 use crate::templates::{Wochentag, WochentagesEintragItem, WochenvorschauTemplate};
 use askama::Template;
-use axum::{
-    extract::State,
-    response::Html,
-};
+use axum::{extract::State, response::Html};
 use sqlx::SqlitePool;
 use std::sync::Arc;
 
@@ -53,6 +51,7 @@ fn format_date_kurz(date: time::Date) -> String {
 /// Handler für GET /wochenvorschau — zeigt alle Rezepte der nächsten 15 Tage.
 pub async fn wochenvorschau_handler(
     State(pool): State<Arc<SqlitePool>>,
+    State(config): State<Arc<Config>>,
 ) -> Result<Html<String>, AppError> {
     let today = time::OffsetDateTime::now_utc().date();
 
@@ -94,6 +93,7 @@ pub async fn wochenvorschau_handler(
     let hat_rezepte = tage.iter().any(|t| !t.rezepte.is_empty());
 
     let template = WochenvorschauTemplate {
+        base_path: config.app_base_path.clone(),
         tage,
         zeitraum_anzeige,
         hat_rezepte,

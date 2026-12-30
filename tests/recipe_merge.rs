@@ -8,7 +8,9 @@ async fn setup_test_app() -> (axum::Router, tempfile::NamedTempFile) {
     let temp_file = tempfile::NamedTempFile::new().unwrap();
     let db_url = format!("sqlite:{}", temp_file.path().to_str().unwrap());
     let pool = create_pool(&db_url).await.unwrap();
-    let app = create_router(pool, rezepte::config::Config::from_env());
+    let mut config = rezepte::config::Config::from_env();
+    config.app_base_path.clear();
+    let app = create_router(pool, config);
     (app, temp_file)
 }
 
@@ -51,7 +53,7 @@ async fn create_recipe_with_data(
         .to_string();
     // Location: /recipes/42?success=1 oder /recipes/42
     let path = location.split('?').next().unwrap_or(&location);
-    path.split('/').last().unwrap().parse::<i64>().unwrap()
+    path.split('/').next_back().unwrap().parse::<i64>().unwrap()
 }
 
 // Test 1: GET /recipes/merge zeigt 200 bei gültigen IDs
@@ -64,7 +66,7 @@ async fn merge_get_returns_200_for_valid_ids() {
 
     // When: GET /recipes/merge?source=id_a&target=id_b
     let request = Request::builder()
-        .uri(&format!("/recipes/merge?source={}&target={}", id_a, id_b))
+        .uri(format!("/recipes/merge?source={}&target={}", id_a, id_b))
         .body(Body::empty())
         .unwrap();
     let response = app.oneshot(request).await.unwrap();
@@ -86,7 +88,7 @@ async fn merge_get_returns_400_without_source() {
     let id = create_recipe_with_data(app.clone(), "Test", None, None, None).await;
 
     let request = Request::builder()
-        .uri(&format!("/recipes/merge?target={}", id))
+        .uri(format!("/recipes/merge?target={}", id))
         .body(Body::empty())
         .unwrap();
     let response = app.oneshot(request).await.unwrap();
@@ -101,7 +103,7 @@ async fn merge_get_returns_400_without_target() {
     let id = create_recipe_with_data(app.clone(), "Test", None, None, None).await;
 
     let request = Request::builder()
-        .uri(&format!("/recipes/merge?source={}", id))
+        .uri(format!("/recipes/merge?source={}", id))
         .body(Body::empty())
         .unwrap();
     let response = app.oneshot(request).await.unwrap();
@@ -116,7 +118,7 @@ async fn merge_get_returns_404_for_nonexistent_recipe() {
     let id = create_recipe_with_data(app.clone(), "Existierend", None, None, None).await;
 
     let request = Request::builder()
-        .uri(&format!("/recipes/merge?source={}&target=99999", id))
+        .uri(format!("/recipes/merge?source={}&target=99999", id))
         .body(Body::empty())
         .unwrap();
     let response = app.oneshot(request).await.unwrap();
@@ -162,7 +164,7 @@ async fn merge_post_performs_merge_and_redirects() {
 
     // And: Source-Rezept existiert nicht mehr (GET → 404)
     let check_source = Request::builder()
-        .uri(&format!("/recipes/{}", source_id))
+        .uri(format!("/recipes/{}", source_id))
         .body(Body::empty())
         .unwrap();
     let source_response = app.clone().oneshot(check_source).await.unwrap();
@@ -174,7 +176,7 @@ async fn merge_post_performs_merge_and_redirects() {
 
     // And: Target-Rezept existiert noch
     let check_target = Request::builder()
-        .uri(&format!("/recipes/{}", target_id))
+        .uri(format!("/recipes/{}", target_id))
         .body(Body::empty())
         .unwrap();
     let target_response = app.oneshot(check_target).await.unwrap();

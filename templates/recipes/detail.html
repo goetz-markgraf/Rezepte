@@ -42,11 +42,11 @@
         <p class="meta">Erstellt am: {{ created_at }}</p>
         <p class="meta">Zuletzt bearbeitet: {{ updated_at }}</p>
         <div class="actions">
-            <a href="/recipes/{{ id }}/edit" class="btn-primary btn-icon-text">{{ icons::icon_pencil() }}Bearbeiten</a>
-            <a href="/" class="btn-secondary btn-icon-text">{{ icons::icon_arrow_left() }}Zurück zur Übersicht</a>
-            <a href="/recipes/{{ id }}/confirm-delete" class="btn-danger btn-icon-text">{{ icons::icon_trash_2() }}Löschen</a>
+            <a href="{{ base_path }}/recipes/{{ id }}/edit" class="btn-primary btn-icon-text">{{ icons::icon_pencil() }}Bearbeiten</a>
+            <a href="{{ base_path }}/" class="btn-secondary btn-icon-text">{{ icons::icon_arrow_left() }}Zurück zur Übersicht</a>
+            <a href="{{ base_path }}/recipes/{{ id }}/confirm-delete" class="btn-danger btn-icon-text">{{ icons::icon_trash_2() }}Löschen</a>
         </div>
     </footer>
 </article>
-<script src="/static/js/checkboxes.js"></script>
+<script src="{{ base_path }}/static/js/checkboxes.js"></script>
 {% endblock %}

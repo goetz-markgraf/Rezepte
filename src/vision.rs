@@ -123,8 +123,9 @@ fn compress_for_vision(image_bytes: &[u8], mime_type: &str) -> Result<(Vec<u8>, 
         buf.set_position(0);
         buf.get_mut().clear();
         let encoder = image::codecs::jpeg::JpegEncoder::new_with_quality(&mut buf, quality);
-        img.write_with_encoder(encoder)
-            .map_err(|e| AppError::BadRequest(format!("Bild konnte nicht kodiert werden: {}", e)))?;
+        img.write_with_encoder(encoder).map_err(|e| {
+            AppError::BadRequest(format!("Bild konnte nicht kodiert werden: {}", e))
+        })?;
 
         if buf.get_ref().len() <= MAX_IMAGE_BYTES || quality <= 50 {
             break;
@@ -210,7 +211,10 @@ pub async fn analyze_image(
 
     if !response.status().is_success() {
         let status = response.status();
-        let body = response.text().await.unwrap_or_else(|_| "<kein Body>".to_string());
+        let body = response
+            .text()
+            .await
+            .unwrap_or_else(|_| "<kein Body>".to_string());
         tracing::error!(
             endpoint = %endpoint,
             status = %status,
@@ -252,7 +256,9 @@ pub async fn analyze_image(
     })?;
 
     let valid_categories = ["Mittagessen", "Brot", "Party", "Kuchen", "Snacks"];
-    let category = extracted.category.filter(|c| valid_categories.contains(&c.as_str()));
+    let category = extracted
+        .category
+        .filter(|c| valid_categories.contains(&c.as_str()));
 
     Ok(RecipeExtract {
         title: extracted.title,
@@ -331,6 +337,7 @@ mod tests {
             vision_api_url: None,
             vision_api_key: None,
             vision_model: "gpt-4o".to_string(),
+            app_base_path: String::new(),
         };
         let result = analyze_image(&config, b"fake", "image/jpeg").await;
         assert!(result.is_err());
@@ -367,10 +374,16 @@ mod tests {
             *pixel = image::Rgb([r, g, b]);
         }
         let mut buf = std::io::Cursor::new(Vec::new());
-        img.write_with_encoder(image::codecs::jpeg::JpegEncoder::new_with_quality(&mut buf, 95))
-            .unwrap();
+        img.write_with_encoder(image::codecs::jpeg::JpegEncoder::new_with_quality(
+            &mut buf, 95,
+        ))
+        .unwrap();
         let jpeg_bytes = buf.into_inner();
-        assert!(jpeg_bytes.len() > MAX_IMAGE_BYTES, "test image must exceed limit, got {} bytes", jpeg_bytes.len());
+        assert!(
+            jpeg_bytes.len() > MAX_IMAGE_BYTES,
+            "test image must exceed limit, got {} bytes",
+            jpeg_bytes.len()
+        );
 
         let (compressed, mime) = compress_for_vision(&jpeg_bytes, "image/jpeg").unwrap();
         assert!(compressed.len() <= MAX_IMAGE_BYTES);
@@ -387,10 +400,16 @@ mod tests {
             *pixel = image::Rgb([r, g, b]);
         }
         let mut buf = std::io::Cursor::new(Vec::new());
-        img.write_with_encoder(image::codecs::jpeg::JpegEncoder::new_with_quality(&mut buf, 95))
-            .unwrap();
+        img.write_with_encoder(image::codecs::jpeg::JpegEncoder::new_with_quality(
+            &mut buf, 95,
+        ))
+        .unwrap();
         let jpeg_bytes = buf.into_inner();
-        assert!(jpeg_bytes.len() > MAX_IMAGE_BYTES, "test image must exceed limit, got {} bytes", jpeg_bytes.len());
+        assert!(
+            jpeg_bytes.len() > MAX_IMAGE_BYTES,
+            "test image must exceed limit, got {} bytes",
+            jpeg_bytes.len()
+        );
 
         let (compressed, _) = compress_for_vision(&jpeg_bytes, "image/jpeg").unwrap();
         let reloaded = image::load_from_memory(&compressed).unwrap();

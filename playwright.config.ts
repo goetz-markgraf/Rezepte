@@ -18,7 +18,7 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: 'rm -f ./data/test.db && PORT=8081 TEST_DATABASE_URL=./data/test.db cargo run',
+    command: 'rm -f ./data/test.db && APP_BASE_PATH= PORT=8081 TEST_DATABASE_URL=./data/test.db cargo run',
     url: 'http://localhost:8081/health',
     reuseExistingServer: false,
     stdout: 'pipe',

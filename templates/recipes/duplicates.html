@@ -17,19 +17,19 @@
         <section aria-label="Mögliches Duplikat">
             <div class="duplicate-pair-cards">
                 <div class="duplicate-card">
-                    <a href="/recipes/{{ paar.id_a }}" aria-label="{{ paar.titel_a }} – Rezept anzeigen">
+                    <a href="{{ base_path }}/recipes/{{ paar.id_a }}" aria-label="{{ paar.titel_a }} – Rezept anzeigen">
                         <span class="duplicate-card-title">{{ paar.titel_a }}</span>
                     </a>
                 </div>
                 <div class="duplicate-pair-separator" aria-hidden="true">vs.</div>
                 <div class="duplicate-card">
-                    <a href="/recipes/{{ paar.id_b }}" aria-label="{{ paar.titel_b }} – Rezept anzeigen">
+                    <a href="{{ base_path }}/recipes/{{ paar.id_b }}" aria-label="{{ paar.titel_b }} – Rezept anzeigen">
                         <span class="duplicate-card-title">{{ paar.titel_b }}</span>
                     </a>
                 </div>
             </div>
             <div class="duplicate-pair-actions">
-                <a href="/recipes/merge?source={{ paar.id_a }}&target={{ paar.id_b }}"
+                <a href="{{ base_path }}/recipes/merge?source={{ paar.id_a }}&target={{ paar.id_b }}"
                    class="btn-primary"
                    aria-label="Rezepte {{ paar.titel_a }} und {{ paar.titel_b }} zusammenführen">
                     Mergen
