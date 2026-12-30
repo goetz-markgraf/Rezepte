@@ -126,6 +126,7 @@ Nicht-funktionale Anforderungen und technische Features.
 |----|-------|--------|
 | 24 | [Multi-Device Zugriff im LAN](./24-multi-device/story.md) | Dublette |
 | 25 | [WCAG 2.1 Level A Accessibility](./25-accessibility/story.md) | Abgeschlossen |
+| 48 | [Konfigurierbarer Basispfad](./48-konfigurierbarer-basispfad/story.md) | In Arbeit |
 
 
 ---
