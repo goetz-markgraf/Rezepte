@@ -107,7 +107,7 @@ Die Skripte lesen diese optionalen Umgebungsvariablen:
 | Variable | Standard | Bedeutung |
 |----------|----------|-----------|
 | `IMAGE_NAME` | `rezepte:latest` | Name des lokalen und entfernten Images |
-| `APP_BASE_PATH` | leer | Optionaler URL-Basis-Pfad, beispielsweise `/rezepte` |
+| `APP_BASE_PATH` | `/rezepte` bei `update_pi.sh`, sonst leer | Optionaler URL-Basis-Pfad, beispielsweise `/rezepte` |
 | `BUILD_PLATFORM` | `linux/arm64` | Zielplattform für `build.sh` |
 | `PI_HOST` | `markgrafen-pi` | SSH-Hostname des Pi |
 | `PI_USER` | `$USER` | Benutzer für SSH und den Standard-Pfad |
@@ -124,6 +124,12 @@ Der Basis-Pfad kann ohne Image-Neubau beim Deployment gesetzt werden:
 APP_BASE_PATH=/rezepte pi/deploy_to_pi.sh
 ```
 
-Der leere Standardwert hält die App weiterhin unter `/` erreichbar. Der Basispfad muss aus unkodierten ASCII-Pfadzeichen bestehen; Leerzeichen, Nicht-ASCII-Zeichen, Prozentkodierung, Query/Fragment, leere Segmente und Axum-Routensyntax werden beim Start abgelehnt.
+`update_pi.sh` verwendet `/rezepte`, wenn `APP_BASE_PATH` nicht gesetzt ist. Ein ausdrücklich leerer Wert behält den Root-Betrieb bei:
+
+```bash
+APP_BASE_PATH= pi/update_pi.sh
+```
+
+Ein individuell gesetzter Wert wird unverändert übernommen. Der direkte Aufruf von `deploy_to_pi.sh` ohne `APP_BASE_PATH` verwendet weiterhin den leeren Standard. Der Basispfad muss aus unkodierten ASCII-Pfadzeichen bestehen; Leerzeichen, Nicht-ASCII-Zeichen, Prozentkodierung, Query/Fragment, leere Segmente und Axum-Routensyntax werden beim Start abgelehnt.
 
 Auf einem Mac mit Apple Silicon läuft der ARM64-Build nativ. Auf einem Intel-Mac verwendet Docker Emulation; der Build kann dann deutlich länger dauern.
